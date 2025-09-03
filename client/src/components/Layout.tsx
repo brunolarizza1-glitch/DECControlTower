@@ -45,12 +45,12 @@ export function Layout({ children }: LayoutProps) {
         <nav className="desktop-nav w-56 glass-card border-r border-card-border flex-shrink-0">
           <div className="flex flex-col h-full">
             {/* Logo Section */}
-            <div className="p-6 border-b border-card-border">
-              <div className="flex flex-col items-center text-center space-y-4">
+            <div className="p-8 border-b border-card-border">
+              <div className="flex flex-col items-center text-center space-y-6">
                 <img 
                   src={decLogo} 
                   alt="Dynamic Effects Collective" 
-                  className="h-24 w-auto object-contain"
+                  className="h-32 w-auto object-contain"
                 />
                 <div>
                   <h1 className="title text-xl font-bold">Control Tower</h1>
