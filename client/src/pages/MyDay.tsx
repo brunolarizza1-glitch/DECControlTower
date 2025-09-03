@@ -67,7 +67,11 @@ export default function MyDay() {
   // Mutation for updating task status
   const updateTaskMutation = useMutation({
     mutationFn: async ({ taskId, updates }: { taskId: string; updates: any }) => {
-      return apiRequest(`/api/tasks/${taskId}`, "PATCH", updates);
+      const response = await apiRequest(`/api/tasks/${taskId}`, {
+        method: "PATCH",
+        body: JSON.stringify(updates)
+      });
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users/user-1/tasks"] });
@@ -83,7 +87,7 @@ export default function MyDay() {
     
     // Auto-surface next task from the same gag
     setTimeout(() => {
-      const gagTasks = tasks?.filter((t: any) => t.gagId === task.gagId && t.status !== "ready" && t.id !== task.id) || [];
+      const gagTasks = Array.isArray(tasks) ? tasks.filter((t: any) => t.gagId === task.gagId && t.status !== "ready" && t.id !== task.id) : [];
       const nextTask = gagTasks.find((t: any) => t.sequence === (task.sequence + 1)) || gagTasks[0];
       
       if (nextTask) {

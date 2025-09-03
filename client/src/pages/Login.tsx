@@ -252,7 +252,7 @@ export default function Login() {
                     <Label htmlFor="signup-role" className="text-foreground font-medium">Role</Label>
                     <Select 
                       value={signUpForm.role} 
-                      onValueChange={(value) => setSignUpForm(prev => ({ ...prev, role: value as any }))}
+                      onValueChange={(value) => setSignUpForm(prev => ({ ...prev, role: value as 'coordinator' | 'shop_key' | 'rigging_key' | 'on_set_key' }))}
                     >
                       <SelectTrigger className="bg-input border-input-border text-foreground" data-testid="select-signup-role">
                         <SelectValue placeholder="Select your role" />

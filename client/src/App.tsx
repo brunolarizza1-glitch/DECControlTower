@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/Layout";
+import { ErrorBoundary, setupGlobalErrorHandlers } from "@/components/ErrorBoundary";
 import { useAuth } from "@/hooks/useAuth";
 import Calendar from "@/pages/Calendar";
 import Scenes from "@/pages/Scenes";
@@ -16,6 +17,7 @@ import Settings from "@/pages/Settings";
 import TeamManagement from "@/pages/TeamManagement";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/not-found";
+import { useEffect } from "react";
 
 function Router() {
   const { user, loading } = useAuth();
@@ -54,13 +56,19 @@ function Router() {
 }
 
 function App() {
+  useEffect(() => {
+    setupGlobalErrorHandlers();
+  }, []);
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Router />
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Router />
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

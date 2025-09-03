@@ -85,7 +85,16 @@ export function FileUploadZone({
       });
 
       if (!response.ok) {
-        throw new Error(`Upload failed: ${response.statusText}`);
+        let errorMessage = `Upload failed: ${response.statusText}`;
+        try {
+          const errorData = await response.json();
+          if (errorData.error) {
+            errorMessage = errorData.error;
+          }
+        } catch {
+          // Fallback to status text if we can't parse the error
+        }
+        throw new Error(errorMessage);
       }
 
       const extractedData = await response.json();
@@ -253,7 +262,16 @@ export function FileUploadZone({
         });
 
         if (!response.ok) {
-          throw new Error(`Distribution failed: ${response.statusText}`);
+          let errorMessage = `Distribution failed: ${response.statusText}`;
+          try {
+            const errorData = await response.json();
+            if (errorData.error) {
+              errorMessage = errorData.error;
+            }
+          } catch {
+            // Fallback to status text if we can't parse the error
+          }
+          throw new Error(errorMessage);
         }
 
         const result = await response.json();

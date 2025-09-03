@@ -45,8 +45,15 @@ function saveUsers(users: StoredUser[]) {
 
 // Get current user
 export function getCurrentUser(): User | null {
-  const userStr = localStorage.getItem(CURRENT_USER_KEY);
-  return userStr ? JSON.parse(userStr) : null;
+  try {
+    const userStr = localStorage.getItem(CURRENT_USER_KEY);
+    return userStr ? JSON.parse(userStr) : null;
+  } catch (error) {
+    console.error('Error reading user from localStorage:', error);
+    // Clear corrupted data
+    localStorage.removeItem(CURRENT_USER_KEY);
+    return null;
+  }
 }
 
 // Set current user
