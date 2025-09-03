@@ -32,6 +32,7 @@ import { ROLE_LABELS } from "@/lib/types";
 function ProjectManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
 
   const { data: projects = [] } = useQuery({
     queryKey: ["/api/projects"],
@@ -39,6 +40,7 @@ function ProjectManagement() {
 
   const deleteProjectMutation = useMutation({
     mutationFn: async (projectId: string) => {
+      setDeletingProjectId(projectId);
       return await apiRequest(`/api/projects/${projectId}`, {
         method: "DELETE",
       });
@@ -54,6 +56,7 @@ function ProjectManagement() {
       if (selectedProjectId && !projects.find((p: any) => p.id === selectedProjectId)) {
         localStorage.removeItem('selectedProjectId');
       }
+      setDeletingProjectId(null);
     },
     onError: (error: any) => {
       toast({
@@ -61,6 +64,7 @@ function ProjectManagement() {
         description: error.message || "Failed to delete project",
         variant: "destructive",
       });
+      setDeletingProjectId(null);
     },
   });
 
@@ -95,11 +99,11 @@ function ProjectManagement() {
                 variant="destructive"
                 size="sm"
                 onClick={() => handleDeleteProject(project.id, project.title)}
-                disabled={deleteProjectMutation.isPending}
+                disabled={deletingProjectId === project.id}
                 data-testid={`button-delete-project-${project.id}`}
               >
                 <Trash2 className="w-4 h-4 mr-2" />
-                {deleteProjectMutation.isPending ? "Deleting..." : "Delete"}
+                {deletingProjectId === project.id ? "Deleting..." : "Delete"}
               </Button>
             </div>
           ))}
