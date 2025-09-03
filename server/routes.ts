@@ -331,7 +331,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     // Group by date for calendar display
     const calendarData = scenes.reduce((acc, scene) => {
-      if (scene.shootDate) {
+      if (scene?.shootDate) {
         const dateKey = scene.shootDate.toISOString().split('T')[0];
         if (!acc[dateKey]) {
           acc[dateKey] = { scenes: [], gags: [] };

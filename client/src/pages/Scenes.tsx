@@ -209,9 +209,22 @@ export default function Scenes() {
   if (isLoading) {
     return (
       <div className="p-6">
-        <div className="animate-pulse">
-          <div className="h-8 bg-muted rounded w-32 mb-6"></div>
-          <div className="h-96 bg-muted rounded"></div>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+            <div className="text-muted-foreground">Loading scenes...</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Ensure data is available before rendering
+  if (!scenes && !isLoading) {
+    return (
+      <div className="p-6">
+        <div className="text-center py-12">
+          <div className="text-muted-foreground">No scene data available</div>
         </div>
       </div>
     );

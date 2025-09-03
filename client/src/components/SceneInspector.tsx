@@ -33,7 +33,7 @@ export function SceneInspector({ projectId }: SceneInspectorProps) {
     );
   }
 
-  if (!canonicalScenes || canonicalScenes.length === 0) {
+  if (!canonicalScenes || (canonicalScenes as any[]).length === 0) {
     return (
       <div className="text-center py-12" data-testid="inspector-empty-state">
         <FileText className="h-12 w-12 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
@@ -77,7 +77,7 @@ export function SceneInspector({ projectId }: SceneInspectorProps) {
 
       {/* Scene Cards */}
       <div className="grid gap-4">
-        {canonicalScenes.map((scene: CanonicalScene) => (
+        {(canonicalScenes as any[]).map((scene: CanonicalScene) => (
           <Card key={scene.id} className="hover:shadow-md transition-shadow" data-testid={`scene-card-${scene.sceneNumber}`}>
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">

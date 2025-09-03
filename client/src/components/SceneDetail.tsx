@@ -31,7 +31,7 @@ interface SceneDetailProps {
 
 export function SceneDetail({ scene, open, onOpenChange }: SceneDetailProps) {
   const [scriptCollapsed, setScriptCollapsed] = useState(true);
-  const [shootDate, setShootDate] = useState<Date | null>(scene.shootDate ? new Date(scene.shootDate) : null);
+  const [shootDate, setShootDate] = useState<Date | null>(scene?.shootDate ? new Date(scene.shootDate) : null);
 
   if (!scene) return null;
 

@@ -108,8 +108,9 @@ export default function Calendar() {
 
   const determineLaneType = (scene: any, gag: any): LaneType => {
     const today = new Date();
+    if (!scene?.shootDate) return "prep";
     const shootDate = new Date(scene.shootDate);
-    const testDate = gag.testDate ? new Date(gag.testDate) : null;
+    const testDate = gag?.testDate ? new Date(gag.testDate) : null;
     
     if (testDate && isSameDay(testDate, today)) {
       return "test";

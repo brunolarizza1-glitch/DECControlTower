@@ -121,9 +121,9 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
   ]);
   const [packList, setPackList] = useState('');
   const [blocker, setBlocker] = useState('');
-  const [testDate, setTestDate] = useState<Date | null>(gag.testDate ? new Date(gag.testDate) : null);
-  const [shootDate, setShootDate] = useState<Date | null>(gag.shootDate ? new Date(gag.shootDate) : null);
-  const [dueDate, setDueDate] = useState<Date | null>(gag.dueDate ? new Date(gag.dueDate) : null);
+  const [testDate, setTestDate] = useState<Date | null>(gag?.testDate ? new Date(gag.testDate) : null);
+  const [shootDate, setShootDate] = useState<Date | null>(gag?.shootDate ? new Date(gag.shootDate) : null);
+  const [dueDate, setDueDate] = useState<Date | null>(gag?.dueDate ? new Date(gag.dueDate) : null);
   
   const [mediaFiles] = useState([
     { id: '1', type: 'image', name: 'test_01.jpg', timestamp: '2024-12-15T10:30:00Z', uploader: 'John Doe' },
