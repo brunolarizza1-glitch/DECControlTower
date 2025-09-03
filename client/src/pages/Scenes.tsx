@@ -7,6 +7,10 @@ import { format } from "date-fns";
 import { Plus, FileText, MessageSquare } from "lucide-react";
 import { SceneForm } from "@/components/forms/SceneForm";
 import { GagForm } from "@/components/forms/GagForm";
+import { GagTemplateSelector } from "@/components/GagTemplateSelector";
+import { GAG_TEMPLATES, type GagTemplate } from "@/lib/gagTemplates";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusChip } from "@/components/StatusChip";
 import { useState } from "react";
@@ -15,6 +19,42 @@ export default function Scenes() {
   const [showSceneForm, setShowSceneForm] = useState(false);
   const [selectedScene, setSelectedScene] = useState<any>(null);
   const [showGagForm, setShowGagForm] = useState(false);
+  const [showTemplateSelector, setShowTemplateSelector] = useState(false);
+  
+  const queryClient = useQueryClient();
+  
+  const createGagMutation = useMutation({
+    mutationFn: (gagData: any) => apiRequest('/api/projects/project-1/gags', {
+      method: 'POST',
+      body: JSON.stringify(gagData)
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/projects/project-1/gags'] });
+    }
+  });
+
+  const handleTemplateSelect = (template: GagTemplate) => {
+    if (!selectedScene) return;
+    
+    const newGag = {
+      title: template.name,
+      category: template.category,
+      risk: template.risk,
+      ownerLane: 'shop_key', // Default to shop key
+      status: 'not_started',
+      sceneId: selectedScene.id,
+      testDate: null,
+      packList: template.packList,
+      decisionLog: `Created from ${template.name} template`,
+      attachments: [],
+      threadId: null,
+      mediaIds: [],
+      checklistGates: template.defaultChecklist,
+      defaultTasks: template.defaultTasks
+    };
+    
+    createGagMutation.mutate(newGag);
+  };
   
   const { data: scenes, isLoading } = useQuery({
     queryKey: ["/api/projects/project-1/scenes"],
@@ -109,6 +149,12 @@ export default function Scenes() {
       
       <SceneForm open={showSceneForm} onOpenChange={setShowSceneForm} />
       <GagForm open={showGagForm} onOpenChange={setShowGagForm} />
+      <GagTemplateSelector 
+        open={showTemplateSelector} 
+        onOpenChange={setShowTemplateSelector}
+        onTemplateSelect={handleTemplateSelect}
+        sceneId={selectedScene?.id || ''}
+      />
       
       {/* Scene Detail Modal */}
       <Dialog open={!!selectedScene} onOpenChange={() => setSelectedScene(null)}>
@@ -174,7 +220,7 @@ FADE OUT.`}
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-semibold">Gags</h3>
                 <div className="flex space-x-2">
-                  <Button variant="outline" onClick={() => setShowGagForm(true)} data-testid="button-add-gag-from-template">
+                  <Button variant="outline" onClick={() => setShowTemplateSelector(true)} data-testid="button-add-gag-from-template">
                     <Plus className="w-4 h-4 mr-2" />
                     Add Gag from Template
                   </Button>

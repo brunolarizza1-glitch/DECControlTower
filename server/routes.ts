@@ -91,6 +91,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/projects/:projectId/gags", async (req, res) => {
+    try {
+      const gagData = insertGagSchema.parse(req.body);
+      const gag = await storage.createGag(gagData);
+      res.status(201).json(gag);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid gag data" });
+    }
+  });
+
   app.patch("/api/gags/:id", async (req, res) => {
     try {
       const updates = req.body;
