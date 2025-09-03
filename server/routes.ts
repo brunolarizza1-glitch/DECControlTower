@@ -20,7 +20,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   app.get('/auth/google/callback',
-    passport.authenticate('google', { failureRedirect: '/' }),
+    passport.authenticate('google', { 
+      failureRedirect: '/?error=auth_failed&error_description=Google authentication failed'
+    }),
     (req, res) => {
       res.redirect('/');
     }
