@@ -42,7 +42,7 @@ export function Layout({ children }: LayoutProps) {
     <div className="flex h-screen overflow-hidden">
       {/* Desktop Left Navigation */}
       {!isMobile && (
-        <nav className="desktop-nav w-64 glass-card border-r border-card-border flex-shrink-0">
+        <nav className="desktop-nav w-56 glass-card border-r border-card-border flex-shrink-0">
           <div className="flex flex-col h-full">
             {/* Logo Section */}
             <div className="p-6 border-b border-card-border">
