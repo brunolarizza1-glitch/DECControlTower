@@ -1,51 +1,13 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import passport from 'passport';
 import { storage } from "./storage";
 import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema, insertProjectSchema } from "@shared/schema";
 import { z } from "zod";
-import { authenticateUser, authorizeProject } from "./auth";
-import { authenticateUserWithSupabase, setupSupabaseAuthRoutes } from "./supabaseAuth";
 import { checkHealth } from './health';
 import { pdfUpload } from "./pdfUpload";
 import { parseSchedulePDF } from "./aiParser";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Setup Supabase authentication routes
-  setupSupabaseAuthRoutes(app);
-
-  // Google Auth is handled by Supabase on the frontend
-
-  app.get('/auth/logout', (req, res) => {
-    req.logout((err) => {
-      if (err) {
-        console.error('Logout error:', err);
-      }
-      // Clear the session completely
-      req.session.destroy((err) => {
-        if (err) {
-          console.error('Session destroy error:', err);
-        }
-        // Clear the cookie
-        res.clearCookie('connect.sid');
-        
-        // Set a cookie to remember the user logged out
-        res.cookie('logged_out', 'true', { 
-          maxAge: 24 * 60 * 60 * 1000, // 24 hours
-          httpOnly: true 
-        });
-        
-        res.redirect('/');
-      });
-    });
-  });
-
-  // Simple login route to clear logout state
-  app.get('/auth/login', (req, res) => {
-    // Clear the logged out cookie
-    res.clearCookie('logged_out');
-    res.redirect('/');
-  });
 
   // Health check endpoint
   app.get('/api/health', async (req, res) => {
@@ -54,9 +16,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(statusCode).json(health);
   });
 
-  // Current user endpoint - requires real authentication
-  app.get("/api/user", authenticateUserWithSupabase, async (req, res) => {
-    res.json(req.user);
+  // Current user endpoint
+  app.get("/api/user", async (req, res) => {
+    // For now, return a mock user - this will be replaced with proper Supabase auth
+    res.json({ id: '1', name: 'Test User', email: 'test@example.com', role: 'coordinator' });
   });
 
   // Projects
@@ -76,7 +39,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/projects/:id", authenticateUser, authorizeProject, async (req, res) => {
+  app.get("/api/projects/:id", async (req, res) => {
     const project = await storage.getProject(req.params.id);
     if (!project) {
       return res.status(404).json({ error: "Project not found" });
@@ -84,13 +47,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(project);
   });
 
-  app.delete("/api/projects/:id", authenticateUserWithSupabase, async (req, res) => {
+  app.delete("/api/projects/:id", async (req, res) => {
     try {
-      // Check if user is coordinator
-      if (req.user?.role !== 'coordinator') {
-        return res.status(403).json({ error: "Only coordinators can delete projects" });
-      }
-
       const project = await storage.getProject(req.params.id);
       if (!project) {
         return res.status(404).json({ error: "Project not found" });
@@ -139,7 +97,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const sceneData = insertSceneSchema.parse(req.body);
       const scene = await storage.createScene(sceneData);
       res.status(201).json(scene);
-    } catch (error) {
+    } catch (error: any) {
       res.status(400).json({ error: "Invalid scene data" });
     }
   });
@@ -187,9 +145,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Cleanup complete: deleted ${deletedCount} scenes`);
       res.json({ deletedCount, message: `Deleted ${deletedCount} scenes without dates` });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Cleanup error:', error);
-      res.status(500).json({ error: "Failed to cleanup scenes", details: error.message });
+      res.status(500).json({ error: "Failed to cleanup scenes", details: error?.message });
     }
   });
 
@@ -953,7 +911,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Team Management Routes
   
   // Get project members
-  app.get("/api/projects/:projectId/members", authenticateUserWithSupabase, async (req, res) => {
+  app.get("/api/projects/:projectId/members", async (req, res) => {
     try {
       const { projectId } = req.params;
       const members = await storage.getProjectMembers(projectId);
@@ -965,11 +923,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Invite team member
-  app.post("/api/projects/:projectId/invite", authenticateUserWithSupabase, async (req, res) => {
+  app.post("/api/projects/:projectId/invite", async (req, res) => {
     try {
       const { projectId } = req.params;
       const { email, role, permissions = [] } = req.body;
-      const user = req.user as any;
+      // TODO: Get user from proper authentication
+      const user = { id: '1', role: 'coordinator' }; // Mock user
 
       if (!email || !role) {
         return res.status(400).json({ error: "Email and role are required" });
@@ -1001,10 +960,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Accept invitation
-  app.post("/api/invitations/:token/accept", authenticateUserWithSupabase, async (req, res) => {
+  app.post("/api/invitations/:token/accept", async (req, res) => {
     try {
       const { token } = req.params;
-      const user = req.user as any;
+      // TODO: Get user from proper authentication
+      const user = { id: '1', role: 'coordinator' }; // Mock user
 
       const invitation = await storage.getTeamInvitation(token);
       if (!invitation || invitation.status !== 'pending' || new Date() > invitation.expiresAt) {

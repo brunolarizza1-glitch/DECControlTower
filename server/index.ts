@@ -1,9 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
 import path from 'path';
-import session from 'express-session';
-import passport from 'passport';
-import cookieParser from 'cookie-parser';
-import { setupGoogleAuth } from './googleAuth';
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { checkDatabaseConnection } from "./database";
@@ -11,7 +7,6 @@ import { seedDatabase } from "./seed";
 import { createIndexes } from "./optimize";
 
 const app = express();
-app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -23,24 +18,9 @@ app.use((err: any, req: any, res: any, next: any) => {
   next(err);
 });
 
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    secure: false, // Set to true in production with HTTPS
-    maxAge: 24 * 60 * 60 * 1000 // 24 hours
-  }
-}));
-
-app.use(passport.initialize());
-app.use(passport.session());
-
 // Serve static files from public directory
 app.use('/public', express.static(path.join(process.cwd(), 'public')));
 
-// Initialize Google Auth
-setupGoogleAuth();
 
 // Database initialization
 (async () => {
