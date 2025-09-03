@@ -154,22 +154,24 @@ export default function Gags() {
             data-testid={`card-gag-${gag.id}`}
           >
             <CardContent className="p-4">
-              {/* Header: Title • Category • Owner lane chip • Status chip • Next Task primary button */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <h4 className="body-text font-medium">{gag.name || gag.title}</h4>
-                  <span className="text-muted-foreground">•</span>
-                  <Badge variant="secondary" className="microcopy">
-                    {gag.type || gag.category}
-                  </Badge>
-                  <span className="text-muted-foreground">•</span>
-                  <Badge variant="outline" className="microcopy">
-                    {gag.ownerLane?.replace('_', ' ') || 'Unassigned'}
-                  </Badge>
-                  <span className="text-muted-foreground">•</span>
-                  <StatusChip status={gag.readiness || gag.status as StatusType} />
-                </div>
-                
+              {/* Title */}
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="body-text font-medium">{gag.name || gag.title}</h4>
+                <StatusChip status={gag.readiness || gag.status as StatusType} />
+              </div>
+              
+              {/* Category and Owner Lane */}
+              <div className="flex items-center gap-2 mb-4">
+                <Badge variant="secondary" className="microcopy">
+                  {gag.type || gag.category}
+                </Badge>
+                <Badge variant="outline" className="microcopy">
+                  {gag.ownerLane?.replace('_', ' ') || 'Unassigned'}
+                </Badge>
+              </div>
+              
+              {/* Assign Button */}
+              <div className="flex justify-end">
                 <Button variant="default" size="sm" data-testid={`button-next-task-${gag.id}`}>
                   {gag.nextMilestone || gag.nextTask || 'Assign Task'}
                 </Button>
