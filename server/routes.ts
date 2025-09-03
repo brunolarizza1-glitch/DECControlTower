@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema } from "@shared/schema";
 import { z } from "zod";
 import { authenticateUser, authorizeProject } from "./auth";
+import { authenticateUserWithSupabase, setupSupabaseAuthRoutes } from "./supabaseAuth";
 import { checkHealth } from './health';
 import multer from "multer";
 import path from "path";
@@ -45,7 +46,10 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Google Auth routes
+  // Setup Supabase authentication routes
+  setupSupabaseAuthRoutes(app);
+
+  // Keep Google Auth routes for backward compatibility (can be removed later)
   app.get('/auth/google',
     passport.authenticate('google', { scope: ['profile', 'email'] })
   );
@@ -86,14 +90,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Clear the logged out cookie
     res.clearCookie('logged_out');
     res.redirect('/');
-  });
-
-  app.get('/api/auth/user', (req, res) => {
-    if (req.isAuthenticated()) {
-      res.json(req.user);
-    } else {
-      res.status(401).json({ error: 'Not authenticated' });
-    }
   });
 
   // Health check endpoint

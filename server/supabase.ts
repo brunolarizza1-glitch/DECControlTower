@@ -1,20 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Extract Supabase URL and anon key from the database URL
-// Supabase DATABASE_URL format: postgresql://[user]:[password]@[host]:[port]/[database]
-// We need to derive the Supabase URL and get the anon key separately
-
-// For now, we'll use environment variables
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+// Supabase configuration
+const supabaseUrl = process.env.SUPABASE_URL || 'https://nuopoxvogyejbnpsmoxo.supabase.co';
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51b3BveHZvZ3llamJucHNtb3hvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTY5MjE5ODEsImV4cCI6MjA3MjQ5Nzk4MX0.NHrroMSBtcNfUbrNHbjweVjBcI_BQIf7ZEBppqLTy0Q';
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.warn('Supabase URL or Anon Key not provided. Supabase features will be limited.');
+  throw new Error('Supabase URL and Anon Key are required');
 }
 
-export const supabase = supabaseUrl && supabaseAnonKey 
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null;
+// Create Supabase client
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 // Database connection remains the same - using Drizzle with Supabase's PostgreSQL
 export * from './database';
