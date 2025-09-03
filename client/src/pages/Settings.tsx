@@ -673,6 +673,38 @@ export default function Settings() {
         <TabsContent value="security" className="space-y-6">
           <Card>
             <CardHeader>
+              <CardTitle>Sign Out</CardTitle>
+              <CardDescription>
+                Sign out of your account
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button 
+                variant="outline" 
+                onClick={async () => {
+                  try {
+                    await supabase.auth.signOut();
+                    toast({
+                      title: "Signed out",
+                      description: "You have been signed out successfully.",
+                    });
+                  } catch (error: any) {
+                    toast({
+                      title: "Error",
+                      description: "Failed to sign out",
+                      variant: "destructive",
+                    });
+                  }
+                }}
+                data-testid="button-sign-out"
+              >
+                Sign Out
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle>Change Password</CardTitle>
               <CardDescription>
                 Update your account password
