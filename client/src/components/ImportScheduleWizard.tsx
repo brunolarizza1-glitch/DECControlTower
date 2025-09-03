@@ -329,7 +329,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col" data-testid="dialog-import-schedule">
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col overflow-hidden" data-testid="dialog-import-schedule">
         <DialogHeader>
           <DialogTitle className="flex items-center">
             <FileSpreadsheet className="w-5 h-5 mr-2" />
@@ -368,7 +368,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
 
         <Separator />
 
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-y-auto">
           {/* Step 1: Upload */}
           {step === 'upload' && (
             <div className="space-y-6 p-4">
