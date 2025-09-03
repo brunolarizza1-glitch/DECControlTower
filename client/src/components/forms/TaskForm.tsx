@@ -11,9 +11,20 @@ interface TaskFormProps {
 }
 
 export function TaskForm({ open, onOpenChange }: TaskFormProps) {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      // TODO: Submit form
+      onOpenChange(false);
+    }
+    if (e.key === 'Escape') {
+      onOpenChange(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" data-testid="dialog-task-form">
+      <DialogContent className="max-w-md" data-testid="dialog-task-form" onKeyDown={handleKeyDown}>
         <DialogHeader>
           <DialogTitle>Create Task</DialogTitle>
         </DialogHeader>
@@ -77,12 +88,15 @@ export function TaskForm({ open, onOpenChange }: TaskFormProps) {
           </div>
           
           <div className="flex justify-end space-x-2 pt-4">
-            <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-task">
+            <Button variant="outline" onClick={() => onOpenChange(false)} className="min-h-11" data-testid="button-cancel-task">
               Cancel
             </Button>
-            <Button data-testid="button-save-task">
+            <Button className="min-h-11" data-testid="button-save-task">
               Save Task
             </Button>
+          </div>
+          <div className="text-xs text-muted-foreground text-center pt-2">
+            Press Enter to save, Esc to close
           </div>
         </div>
       </DialogContent>

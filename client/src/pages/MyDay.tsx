@@ -207,7 +207,7 @@ export default function MyDay() {
                 variant="default"
                 disabled={task.status === "ready" || updateTaskMutation.isPending}
                 onClick={() => handleCompleteTask(task)}
-                className="flex-1 md:flex-none"
+                className="flex-1 md:flex-none min-h-11"
                 data-testid={`button-complete-${task.id}`}
               >
                 <CheckCircle2 className="w-4 h-4 mr-1" />
@@ -217,7 +217,7 @@ export default function MyDay() {
                 size="sm" 
                 variant="outline"
                 onClick={() => handleAddPhoto(task)}
-                className="flex-1 md:flex-none"
+                className="flex-1 md:flex-none min-h-11"
                 data-testid={`button-add-photo-${task.id}`}
               >
                 <Camera className="w-4 h-4 mr-1" />
@@ -227,7 +227,7 @@ export default function MyDay() {
                 size="sm" 
                 variant="outline"
                 onClick={() => handleReportBlocker(task)}
-                className="md:flex-1 md:flex-none"
+                className="md:flex-1 md:flex-none min-h-11"
                 data-testid={`button-report-blocker-${task.id}`}
               >
                 <AlertTriangle className="w-4 h-4 mr-1" />
@@ -237,7 +237,7 @@ export default function MyDay() {
               <Button 
                 size="sm" 
                 variant="ghost"
-                className="md:flex-1 md:flex-none"
+                className="md:flex-1 md:flex-none min-h-11"
                 data-testid={`button-view-context-${task.id}`}
               >
                 <Eye className="w-4 h-4 mr-1" />
@@ -270,7 +270,7 @@ export default function MyDay() {
     <div className="p-6 max-w-4xl">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-foreground">My Day</h2>
-        <Button onClick={() => setShowTaskForm(true)} data-testid="button-add-task">
+        <Button onClick={() => setShowTaskForm(true)} className="min-h-11" data-testid="button-add-task">
           <Plus className="w-4 h-4 mr-2" />
           Add Task
         </Button>
@@ -469,14 +469,14 @@ export default function MyDay() {
               <Button 
                 variant="outline" 
                 onClick={() => setShowPhotoDialog(false)}
-                className="flex-1"
+                className="flex-1 min-h-11"
               >
                 Cancel
               </Button>
               <Button 
                 onClick={submitPhoto}
                 disabled={!photoFile}
-                className="flex-1"
+                className="flex-1 min-h-11"
                 data-testid="button-submit-photo"
               >
                 Upload Photo
@@ -485,6 +485,18 @@ export default function MyDay() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Sticky Add Photo Button for Mobile */}
+      <div className="fixed bottom-4 right-4 md:hidden">
+        <Button 
+          onClick={() => setShowPhotoDialog(true)}
+          className="h-14 w-14 rounded-full shadow-lg min-h-11"
+          size="icon"
+          data-testid="button-sticky-add-photo"
+        >
+          <Camera className="w-6 h-6" />
+        </Button>
+      </div>
     </div>
   );
 }

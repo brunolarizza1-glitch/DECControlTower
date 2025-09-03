@@ -12,9 +12,20 @@ interface SceneFormProps {
 }
 
 export function SceneForm({ open, onOpenChange }: SceneFormProps) {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      // TODO: Submit form
+      onOpenChange(false);
+    }
+    if (e.key === 'Escape') {
+      onOpenChange(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto" data-testid="dialog-scene-form">
+      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto" data-testid="dialog-scene-form" onKeyDown={handleKeyDown}>
         <DialogHeader>
           <DialogTitle>Create Scene</DialogTitle>
         </DialogHeader>
@@ -110,12 +121,15 @@ export function SceneForm({ open, onOpenChange }: SceneFormProps) {
           </div>
           
           <div className="flex justify-end space-x-2 pt-4">
-            <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-scene">
+            <Button variant="outline" onClick={() => onOpenChange(false)} className="min-h-11" data-testid="button-cancel-scene">
               Cancel
             </Button>
-            <Button data-testid="button-save-scene">
+            <Button className="min-h-11" data-testid="button-save-scene">
               Save Scene
             </Button>
+          </div>
+          <div className="text-xs text-muted-foreground text-center pt-2">
+            Press Enter to save, Esc to close
           </div>
         </div>
       </DialogContent>

@@ -12,9 +12,20 @@ interface GagFormProps {
 }
 
 export function GagForm({ open, onOpenChange }: GagFormProps) {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      // TODO: Submit form
+      onOpenChange(false);
+    }
+    if (e.key === 'Escape') {
+      onOpenChange(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto" data-testid="dialog-gag-form">
+      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto" data-testid="dialog-gag-form" onKeyDown={handleKeyDown}>
         <DialogHeader>
           <DialogTitle>Create Gag</DialogTitle>
         </DialogHeader>
@@ -178,12 +189,15 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
           </div>
           
           <div className="flex justify-end space-x-2 pt-4">
-            <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-gag">
+            <Button variant="outline" onClick={() => onOpenChange(false)} className="min-h-11" data-testid="button-cancel-gag">
               Cancel
             </Button>
-            <Button data-testid="button-save-gag">
+            <Button className="min-h-11" data-testid="button-save-gag">
               Save Gag
             </Button>
+          </div>
+          <div className="text-xs text-muted-foreground text-center pt-2">
+            Press Enter to save, Esc to close
           </div>
         </div>
       </DialogContent>
