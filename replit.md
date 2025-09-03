@@ -35,8 +35,9 @@ Preferred communication style: Simple, everyday language.
 - **Form Handling**: React Hook Form with Zod validation for type-safe form submissions
 
 ### Authentication & Authorization
+- **Simple Local Authentication**: Email/password authentication using localStorage for user data storage
 - **Role-Based Access**: Four distinct roles (coordinator, shop_key, rigging_key, on_set_key) with different permissions
-- **Session-Based Auth**: Express sessions for maintaining user authentication state
+- **Local Storage**: User accounts and sessions stored in browser localStorage for simplicity and reliability
 - **User Context**: React context providing current user information throughout the application
 
 ### Visual System

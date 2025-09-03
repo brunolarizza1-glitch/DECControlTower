@@ -3,7 +3,6 @@ import { Label } from "@/components/ui/label";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/lib/supabase";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -318,14 +317,14 @@ export default function Settings() {
   const handleSaveProfile = async () => {
     setSaveLoading(true);
     try {
-      // Update user profile with Supabase
-      const { error } = await supabase.auth.updateUser({
-        data: {
-          name: displayName,
-        }
-      });
-      
-      if (error) throw error;
+      // Update local storage with profile changes
+      const currentUserData = localStorage.getItem('dec_current_user');
+      if (currentUserData) {
+        const userData = JSON.parse(currentUserData);
+        userData.name = displayName;
+        userData.email = email;
+        localStorage.setItem('dec_current_user', JSON.stringify(userData));
+      }
 
       toast({
         title: "Profile updated",
@@ -387,7 +386,7 @@ export default function Settings() {
     try {
       setLoading(true);
       
-      // Convert file to base64 for storage in user metadata (simpler approach)
+      // Convert file to base64 for local storage
       const reader = new FileReader();
       
       const uploadPromise = new Promise((resolve, reject) => {
@@ -401,14 +400,13 @@ export default function Settings() {
       
       const dataUrl = await uploadPromise as string;
 
-      // Update user profile with avatar data URL
-      const { error: updateError } = await supabase.auth.updateUser({
-        data: {
-          avatar_url: dataUrl,
-        }
-      });
-      
-      if (updateError) throw updateError;
+      // Update local user data with avatar
+      const currentUserData = localStorage.getItem('dec_current_user');
+      if (currentUserData) {
+        const userData = JSON.parse(currentUserData);
+        userData.avatar = dataUrl;
+        localStorage.setItem('dec_current_user', JSON.stringify(userData));
+      }
 
       setAvatarUrl(dataUrl);
 
