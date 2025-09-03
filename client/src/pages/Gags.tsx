@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { StatusType, GagCategory } from "@/lib/types";
 import { useState } from "react";
 import { Plus, Calendar, User, AlertTriangle, MoreHorizontal, Filter, Edit, Copy, Archive, Move } from "lucide-react";
+import bombIcon from "@assets/7bee827e-0c1e-4184-872d-56be6fea6762_removalai_preview_1756915381605.png";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format } from "date-fns";
 import { GagForm } from "@/components/forms/GagForm";
@@ -77,7 +78,14 @@ export default function Gags() {
     <div className="p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="title">Gags</h2>
+        <div className="flex items-center gap-3">
+          <img 
+            src={bombIcon} 
+            alt="SFX" 
+            className="w-8 h-8 opacity-80"
+          />
+          <h2 className="title">Gags</h2>
+        </div>
         <div className="flex items-center gap-4">
           {/* Top-right filters */}
           <div className="flex items-center space-x-2">
