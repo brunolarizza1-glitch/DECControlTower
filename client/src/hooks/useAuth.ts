@@ -63,7 +63,8 @@ export function useAuth() {
       email,
       password,
       options: {
-        data: metadata
+        data: metadata,
+        emailRedirectTo: window.location.origin
       }
     });
     return { error };
