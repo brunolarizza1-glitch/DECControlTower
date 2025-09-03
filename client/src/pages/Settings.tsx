@@ -296,44 +296,30 @@ export default function Settings() {
       const fileExt = file.name.split('.').pop();
       const fileName = `${user?.id}-${Date.now()}.${fileExt}`;
       
-      // First, check if avatars bucket exists, if not create it
-      const { data: buckets } = await supabase.storage.listBuckets();
-      const avatarsBucket = buckets?.find(bucket => bucket.name === 'avatars');
+      // Convert file to base64 for storage in user metadata (simpler approach)
+      const reader = new FileReader();
       
-      if (!avatarsBucket) {
-        const { error: bucketError } = await supabase.storage.createBucket('avatars', {
-          public: true,
-          fileSizeLimit: 5242880 // 5MB
-        });
-        if (bucketError && !bucketError.message.includes('already exists')) {
-          throw bucketError;
-        }
-      }
+      const uploadPromise = new Promise((resolve, reject) => {
+        reader.onload = (e) => {
+          const dataUrl = e.target?.result as string;
+          resolve(dataUrl);
+        };
+        reader.onerror = () => reject(new Error('Failed to read file'));
+        reader.readAsDataURL(file);
+      });
+      
+      const dataUrl = await uploadPromise as string;
 
-      // Upload the file
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, file, {
-          upsert: true
-        });
-
-      if (uploadError) throw uploadError;
-
-      // Get the public URL
-      const { data } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(fileName);
-
-      // Update user profile with avatar URL
+      // Update user profile with avatar data URL
       const { error: updateError } = await supabase.auth.updateUser({
         data: {
-          avatar_url: data.publicUrl,
+          avatar_url: dataUrl,
         }
       });
 
       if (updateError) throw updateError;
 
-      setAvatarUrl(data.publicUrl);
+      setAvatarUrl(dataUrl);
 
       toast({
         title: "Avatar updated",
