@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { StatusType, GagCategory } from "@/lib/types";
 import { useState } from "react";
-import { Plus, Calendar, User, AlertTriangle, MoreHorizontal, Filter, Edit, Copy, Archive, Move } from "lucide-react";
+import { Plus, Calendar, User, AlertTriangle, MoreHorizontal, Filter, Edit, Copy, Archive, Move, Paperclip } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format } from "date-fns";
 import { GagForm } from "@/components/forms/GagForm";
@@ -154,124 +154,41 @@ export default function Gags() {
         {filteredGags?.map((gag: any) => (
           <Card 
             key={gag.id} 
-            className="hover:shadow-md transition-shadow"
+            className="cursor-pointer hover:bg-muted/20 transition-colors"
+            onClick={() => setSelectedGag(gag)}
             data-testid={`card-gag-${gag.id}`}
           >
-            <CardHeader className="pb-3">
-              <div className="flex items-start justify-between">
-                <div className="space-y-1" onClick={() => setSelectedGag(gag)}>
-                  <CardTitle className="text-lg">{gag.title}</CardTitle>
-                  <div className="text-sm text-muted-foreground">
-                    Scene {getSceneNumber(gag.sceneId)}
-                  </div>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                {/* Left: Title + Owner chip */}
+                <div className="flex items-center gap-3">
+                  <h4 className="body-text font-medium">{gag.title}</h4>
+                  <Badge variant="outline" className="microcopy">
+                    {gag.ownerLane?.replace('_', ' ')}
+                  </Badge>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <TrafficLight status={gag.status as StatusType} size="sm" />
-                  {/* Card Actions Menu */}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-gag-actions-${gag.id}`}>
-                        <MoreHorizontal className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setSelectedGag(gag); }} data-testid={`button-edit-gag-${gag.id}`}>
-                        <Edit className="w-4 h-4 mr-2" />
-                        Edit Gag
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); }} data-testid={`button-duplicate-gag-${gag.id}`}>
-                        <Copy className="w-4 h-4 mr-2" />
-                        Duplicate
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); }} data-testid={`button-move-gag-${gag.id}`}>
-                        <Move className="w-4 h-4 mr-2" />
-                        Move to Scene
-                      </DropdownMenuItem>
-                      <DropdownMenuItem 
-                        onClick={(e) => { 
-                          e.stopPropagation(); 
-                          setGagToArchive(gag);
-                          setShowArchiveDialog(true);
-                        }} 
-                        className="text-destructive" 
-                        data-testid={`button-archive-gag-${gag.id}`}
-                      >
-                        <Archive className="w-4 h-4 mr-2" />
-                        Archive
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </div>
-              
-              <div className="flex items-center space-x-2 pt-2">
-                <Badge 
-                  variant="secondary" 
-                  className={CATEGORY_COLORS[gag.category as GagCategory] || ""}
-                >
-                  {gag.category}
-                </Badge>
-                <Badge 
-                  variant="outline"
-                  className={RISK_COLORS[gag.risk as keyof typeof RISK_COLORS]}
-                >
-                  {gag.risk}
-                </Badge>
-                <Badge variant="outline" className="microcopy">
-                  {gag.ownerLane}
-                </Badge>
-              </div>
-            </CardHeader>
-
-            <CardContent className="pt-0">
-              <div className="space-y-3">
-                <StatusChip status={gag.status as StatusType} />
                 
-                {gag.testDate && (
+                {/* Middle: Next Task + Test date chip */}
+                <div className="flex items-center gap-3">
+                  <div className="body-text text-muted-foreground truncate max-w-48">
+                    {gag.nextMilestone || 'No active task'}
+                  </div>
                   <DateChip 
                     label="Test" 
-                    date={new Date(gag.testDate)} 
+                    date={gag.testDate ? new Date(gag.testDate) : null} 
                     onDateChange={(date) => {}} 
                     variant="test"
-                    className="text-sm"
+                    className="microcopy"
                   />
-                )}
-
-                {gag.nextMilestone && (
-                  <div className="text-sm">
-                    <span className="font-medium">Next: </span>
-                    {gag.nextMilestone}
-                  </div>
-                )}
-
-                {gag.status === "blocked" && gag.blockerReason && (
-                  <div className="flex items-start space-x-2 text-sm text-destructive">
-                    <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                    <span>{gag.blockerReason}</span>
-                  </div>
-                )}
-
-                {/* Checklist Gates Progress */}
-                <div className="space-y-1">
-                  <div className="text-xs font-medium text-muted-foreground">Gates</div>
-                  <div className="flex space-x-1">
-                    {[
-                      { key: 'materialsInHand', label: 'Materials' },
-                      { key: 'buildDone', label: 'Build' },
-                      { key: 'testPassed', label: 'Test' },
-                      { key: 'safetyDone', label: 'Safety' },
-                      { key: 'packedStaged', label: 'Packed' },
-                    ].map((gate) => (
-                      <div
-                        key={gate.key}
-                        className={`w-3 h-3 rounded-full ${
-                          gag[gate.key] ? 'bg-success' : 'bg-muted'
-                        }`}
-                        title={gate.label}
-                        data-testid={`gate-${gate.key}-${gag.id}`}
-                      />
-                    ))}
-                  </div>
+                </div>
+                
+                {/* Right: Status chip + Attachments count */}
+                <div className="flex items-center gap-3">
+                  <StatusChip status={gag.status as StatusType} />
+                  <Badge variant="secondary" className="microcopy flex items-center gap-1">
+                    <Paperclip className="w-3 h-3" />
+                    {gag.attachments || 0}
+                  </Badge>
                 </div>
               </div>
             </CardContent>

@@ -37,9 +37,9 @@ export function SceneDetail({ scene, open, onOpenChange }: SceneDetailProps) {
 
   // Mock data - would come from API
   const sceneGags = [
-    { id: 'gag-1', title: 'Blood Squib Hit', status: 'green', category: 'blood', ownerLane: 'rigging', testDate: '2024-12-20' },
-    { id: 'gag-2', title: 'Glass Break', status: 'amber', category: 'debris', ownerLane: 'shop', testDate: '2024-12-21' },
-    { id: 'gag-3', title: 'Smoke Effect', status: 'red', category: 'atmospheric', ownerLane: 'on_set', testDate: null }
+    { id: 'gag-1', title: 'Blood Squib Hit', status: 'ready', category: 'blood', ownerLane: 'rigging', testDate: '2024-12-20', nextTask: 'Prep blood packs', attachments: 3 },
+    { id: 'gag-2', title: 'Glass Break', status: 'in_progress', category: 'debris', ownerLane: 'shop', testDate: '2024-12-21', nextTask: 'Score glass panels', attachments: 1 },
+    { id: 'gag-3', title: 'Smoke Effect', status: 'blocked', category: 'atmospheric', ownerLane: 'on_set', testDate: null, nextTask: 'Source fog machine', attachments: 0 }
   ];
 
   const scriptExcerpt = `INT. WAREHOUSE - NIGHT
@@ -111,32 +111,39 @@ THWACK! A blood squib hits his shoulder, spinning him around.`;
             
             <div className="space-y-3">
               {sceneGags.map((gag) => (
-                <Card key={gag.id} className="cursor-pointer hover:bg-muted/20 transition-colors" data-testid={`card-gag-${gag.id}`}>
+                <Card key={gag.id} className="cursor-pointer hover:bg-muted/20 transition-colors" onClick={() => {/* TODO: Open Gag Detail */}} data-testid={`card-gag-${gag.id}`}>
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4">
+                      {/* Left: Title + Owner chip */}
+                      <div className="flex items-center gap-3">
                         <h4 className="body-text font-medium">{gag.title}</h4>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="microcopy">
-                            {gag.ownerLane?.replace('_', ' ')}
-                          </Badge>
-                          <StatusChip status={gag.status as StatusType} size="sm" />
-                          <DateChip 
-                            label="Test" 
-                            date={gag.testDate ? new Date(gag.testDate) : null} 
-                            onDateChange={(date) => {}} 
-                            variant="test"
-                            className="microcopy"
-                          />
-                          <Badge variant="secondary" className="microcopy flex items-center gap-1">
-                            <Paperclip className="w-3 h-3" />
-                            3
-                          </Badge>
-                        </div>
+                        <Badge variant="outline" className="microcopy">
+                          {gag.ownerLane?.replace('_', ' ')}
+                        </Badge>
                       </div>
-                      <Button variant="ghost" size="sm" data-testid={`button-view-gag-${gag.id}`}>
-                        View Details
-                      </Button>
+                      
+                      {/* Middle: Next Task + Test date chip */}
+                      <div className="flex items-center gap-3">
+                        <div className="body-text text-muted-foreground truncate max-w-48">
+                          {gag.nextTask || 'No active task'}
+                        </div>
+                        <DateChip 
+                          label="Test" 
+                          date={gag.testDate ? new Date(gag.testDate) : null} 
+                          onDateChange={(date) => {}} 
+                          variant="test"
+                          className="microcopy"
+                        />
+                      </div>
+                      
+                      {/* Right: Status chip + Attachments count */}
+                      <div className="flex items-center gap-3">
+                        <StatusChip status={gag.status as StatusType} />
+                        <Badge variant="secondary" className="microcopy flex items-center gap-1">
+                          <Paperclip className="w-3 h-3" />
+                          {gag.attachments}
+                        </Badge>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
