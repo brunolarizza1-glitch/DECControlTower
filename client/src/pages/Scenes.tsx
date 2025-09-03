@@ -5,8 +5,12 @@ import { TrafficLight } from "@/components/TrafficLight";
 import { StatusType } from "@/lib/types";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
+import { SceneForm } from "@/components/forms/SceneForm";
+import { useState } from "react";
 
 export default function Scenes() {
+  const [showSceneForm, setShowSceneForm] = useState(false);
+  
   const { data: scenes, isLoading } = useQuery({
     queryKey: ["/api/projects/project-1/scenes"],
   });
@@ -36,7 +40,7 @@ export default function Scenes() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-foreground">Scenes</h2>
-        <Button data-testid="button-add-scene">
+        <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-scene">
           <Plus className="w-4 h-4 mr-2" />
           Add Scene
         </Button>
@@ -93,12 +97,14 @@ export default function Scenes() {
       {!scenes?.length && (
         <div className="text-center py-12">
           <p className="text-muted-foreground mb-4">No scenes found.</p>
-          <Button data-testid="button-add-first-scene">
+          <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-first-scene">
             <Plus className="w-4 h-4 mr-2" />
             Add First Scene
           </Button>
         </div>
       )}
+      
+      <SceneForm open={showSceneForm} onOpenChange={setShowSceneForm} />
     </div>
   );
 }

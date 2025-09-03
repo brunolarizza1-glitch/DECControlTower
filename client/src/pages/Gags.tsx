@@ -9,6 +9,8 @@ import { StatusType, GagCategory } from "@/lib/types";
 import { useState } from "react";
 import { Plus, Calendar, User, AlertTriangle } from "lucide-react";
 import { format } from "date-fns";
+import { GagForm } from "@/components/forms/GagForm";
+import { ChecklistGatesForm } from "@/components/forms/ChecklistGatesForm";
 
 const CATEGORY_COLORS = {
   blood: "bg-red-100 text-red-800",
@@ -30,6 +32,8 @@ export default function Gags() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [ownerFilter, setOwnerFilter] = useState("all");
+  const [showGagForm, setShowGagForm] = useState(false);
+  const [showGatesForm, setShowGatesForm] = useState(false);
 
   const { data: gags, isLoading } = useQuery({
     queryKey: ["/api/projects/project-1/gags"],
@@ -71,10 +75,15 @@ export default function Gags() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-foreground">Gags</h2>
-        <Button data-testid="button-add-gag">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Gag
-        </Button>
+        <div className="flex space-x-2">
+          <Button onClick={() => setShowGagForm(true)} data-testid="button-add-gag">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Gag
+          </Button>
+          <Button variant="outline" onClick={() => setShowGatesForm(true)} data-testid="button-checklist-gates">
+            Checklist Gates
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -218,12 +227,15 @@ export default function Gags() {
           <p className="text-muted-foreground mb-4">
             {gags?.length ? "No gags match your filters." : "No gags found."}
           </p>
-          <Button data-testid="button-add-first-gag">
+          <Button onClick={() => setShowGagForm(true)} data-testid="button-add-first-gag">
             <Plus className="w-4 h-4 mr-2" />
             Add First Gag
           </Button>
         </div>
       )}
+      
+      <GagForm open={showGagForm} onOpenChange={setShowGagForm} />
+      <ChecklistGatesForm open={showGatesForm} onOpenChange={setShowGatesForm} />
     </div>
   );
 }

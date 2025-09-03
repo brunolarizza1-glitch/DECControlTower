@@ -5,9 +5,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Search, Upload, Calendar, ChevronDown, Settings, LogOut, UserCog, Folder } from "lucide-react";
+import { Search, Upload, Calendar, ChevronDown, Settings, LogOut, UserCog, Folder, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { ROLE_LABELS } from "@/lib/types";
+import { ProjectForm } from "./forms/ProjectForm";
+import { ImportVersionForm } from "./forms/ImportVersionForm";
+import { ScriptReferenceForm } from "./forms/ScriptReferenceForm";
+import { useState } from "react";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -15,6 +19,9 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const isMobile = useIsMobile();
+  const [showProjectForm, setShowProjectForm] = useState(false);
+  const [showImportForm, setShowImportForm] = useState(false);
+  const [showScriptForm, setShowScriptForm] = useState(false);
 
   const { data: user } = useQuery({
     queryKey: ["/api/user"],
@@ -95,13 +102,17 @@ export function Layout({ children }: LayoutProps) {
 
           <div className="flex items-center space-x-4">
             {/* Action Buttons */}
-            <Button variant="secondary" data-testid="button-upload-script">
+            <Button variant="secondary" onClick={() => setShowScriptForm(true)} data-testid="button-upload-script">
               <Upload className="w-4 h-4 mr-2" />
               Upload Script
             </Button>
-            <Button variant="secondary" data-testid="button-import-schedule">
+            <Button variant="secondary" onClick={() => setShowImportForm(true)} data-testid="button-import-schedule">
               <Calendar className="w-4 h-4 mr-2" />
               Import Schedule
+            </Button>
+            <Button variant="secondary" onClick={() => setShowProjectForm(true)} data-testid="button-add-project">
+              <Plus className="w-4 h-4 mr-2" />
+              New Project
             </Button>
 
             {/* Global Search */}
@@ -159,6 +170,11 @@ export function Layout({ children }: LayoutProps) {
           <Navigation />
         </div>
       )}
+      
+      {/* Forms */}
+      <ProjectForm open={showProjectForm} onOpenChange={setShowProjectForm} />
+      <ImportVersionForm open={showImportForm} onOpenChange={setShowImportForm} />
+      <ScriptReferenceForm open={showScriptForm} onOpenChange={setShowScriptForm} />
     </div>
   );
 }

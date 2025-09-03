@@ -4,10 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusChip } from "@/components/StatusChip";
 import { Badge } from "@/components/ui/badge";
 import { StatusType } from "@/lib/types";
-import { Calendar, Camera, AlertTriangle, CheckCircle2, Eye } from "lucide-react";
+import { Calendar, Camera, AlertTriangle, CheckCircle2, Eye, Plus } from "lucide-react";
 import { format, isToday, isTomorrow, addDays, isWithinInterval } from "date-fns";
+import { TaskForm } from "@/components/forms/TaskForm";
+import { useState } from "react";
 
 export default function MyDay() {
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  
   const { data: tasks, isLoading } = useQuery({
     queryKey: ["/api/users/user-1/tasks"],
   });
@@ -156,7 +160,13 @@ export default function MyDay() {
 
   return (
     <div className="p-6 max-w-4xl">
-      <h2 className="text-2xl font-bold text-foreground mb-6">My Day</h2>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold text-foreground">My Day</h2>
+        <Button onClick={() => setShowTaskForm(true)} data-testid="button-add-task">
+          <Plus className="w-4 h-4 mr-2" />
+          Add Task
+        </Button>
+      </div>
 
       {/* Due Today Section */}
       <div className="mb-8">
@@ -233,6 +243,8 @@ export default function MyDay() {
           </Card>
         </div>
       )}
+      
+      <TaskForm open={showTaskForm} onOpenChange={setShowTaskForm} />
     </div>
   );
 }
