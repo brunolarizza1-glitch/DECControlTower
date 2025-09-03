@@ -5,6 +5,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useState, useEffect } from "react";
 
 interface GagFormProps {
   open: boolean;
@@ -12,6 +14,41 @@ interface GagFormProps {
 }
 
 export function GagForm({ open, onOpenChange }: GagFormProps) {
+  const [status, setStatus] = useState("");
+  const [blockerReason, setBlockerReason] = useState("");
+  const [showBlockerInput, setShowBlockerInput] = useState(false);
+  
+  // Gate states
+  const [gates, setGates] = useState({
+    materialsInHand: false,
+    buildDone: false,
+    testPassed: false,
+    safetyDone: false,
+    packedStaged: false
+  });
+  
+  // Auto-suggest Ready status when all gates are checked
+  useEffect(() => {
+    const allGatesChecked = Object.values(gates).every(gate => gate);
+    if (allGatesChecked && status !== "ready" && status !== "blocked") {
+      setStatus("ready");
+    }
+  }, [gates, status]);
+  
+  // Show blocker input immediately when status set to blocked
+  useEffect(() => {
+    if (status === "blocked") {
+      setShowBlockerInput(true);
+    } else {
+      setShowBlockerInput(false);
+      setBlockerReason("");
+    }
+  }, [status]);
+  
+  const handleGateChange = (gate: string, checked: boolean) => {
+    setGates(prev => ({ ...prev, [gate]: checked }));
+  };
+  
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
@@ -44,7 +81,7 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
               />
             </div>
             
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="gag-category">Category</Label>
                 <Select>
@@ -59,20 +96,6 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
                     <SelectItem value="water">Water</SelectItem>
                     <SelectItem value="rigging_mech">Rigging/Mech</SelectItem>
                     <SelectItem value="pyro">Pyro</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="gag-risk">Risk Level</Label>
-                <Select>
-                  <SelectTrigger data-testid="select-gag-risk">
-                    <SelectValue placeholder="Select risk" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="L">Low</SelectItem>
-                    <SelectItem value="M">Medium</SelectItem>
-                    <SelectItem value="H">High</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -95,7 +118,7 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="gag-status">Status</Label>
-                <Select>
+                <Select value={status} onValueChange={setStatus}>
                   <SelectTrigger data-testid="select-gag-status">
                     <SelectValue placeholder="Select status" />
                   </SelectTrigger>
@@ -116,6 +139,85 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
                   data-testid="input-gag-test-date"
                 />
               </div>
+            </div>
+            
+            {/* Blocker Reason Input - appears when status is blocked */}
+            {showBlockerInput && (
+              <div className="space-y-2">
+                <Label htmlFor="gag-blocker-reason">Blocker Reason</Label>
+                <Textarea 
+                  id="gag-blocker-reason"
+                  placeholder="Describe what's blocking progress..."
+                  value={blockerReason}
+                  onChange={(e) => setBlockerReason(e.target.value)}
+                  data-testid="textarea-gag-blocker-reason"
+                  rows={3}
+                />
+              </div>
+            )}
+          </div>
+          
+          <Separator />
+          
+          {/* Gates - Inline Toggles */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Checklist Gates</h3>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-6">
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="gate-materials"
+                    checked={gates.materialsInHand}
+                    onCheckedChange={(checked) => handleGateChange('materialsInHand', checked === true)}
+                    data-testid="checkbox-gate-materials"
+                  />
+                  <Label htmlFor="gate-materials" className="text-sm font-medium">Materials</Label>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="gate-build"
+                    checked={gates.buildDone}
+                    onCheckedChange={(checked) => handleGateChange('buildDone', checked === true)}
+                    data-testid="checkbox-gate-build"
+                  />
+                  <Label htmlFor="gate-build" className="text-sm font-medium">Build</Label>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="gate-test"
+                    checked={gates.testPassed}
+                    onCheckedChange={(checked) => handleGateChange('testPassed', checked === true)}
+                    data-testid="checkbox-gate-test"
+                  />
+                  <Label htmlFor="gate-test" className="text-sm font-medium">Test</Label>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="gate-safety"
+                    checked={gates.safetyDone}
+                    onCheckedChange={(checked) => handleGateChange('safetyDone', checked === true)}
+                    data-testid="checkbox-gate-safety"
+                  />
+                  <Label htmlFor="gate-safety" className="text-sm font-medium">Safety</Label>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="gate-packed"
+                    checked={gates.packedStaged}
+                    onCheckedChange={(checked) => handleGateChange('packedStaged', checked === true)}
+                    data-testid="checkbox-gate-packed"
+                  />
+                  <Label htmlFor="gate-packed" className="text-sm font-medium">Packed</Label>
+                </div>
+              </div>
+              
+              {Object.values(gates).every(gate => gate) && (
+                <div className="text-sm text-success font-medium">All gates completed ✓</div>
+              )}
             </div>
           </div>
           
