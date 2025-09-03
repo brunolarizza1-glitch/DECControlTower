@@ -201,7 +201,14 @@ export function Layout({ children }: LayoutProps) {
                   Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem data-testid="button-sign-out" onClick={() => signOut()}>
+                <DropdownMenuItem data-testid="button-sign-out" onClick={async () => {
+                  try {
+                    await signOut();
+                    setLocation('/');
+                  } catch (error) {
+                    console.error('Sign out error:', error);
+                  }
+                }}>
                   <LogOut className="w-4 h-4 mr-2" />
                   Sign Out
                 </DropdownMenuItem>
