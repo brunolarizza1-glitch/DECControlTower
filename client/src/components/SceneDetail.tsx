@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { TrafficLight } from "@/components/TrafficLight";
 import { StatusChip } from "@/components/StatusChip";
+import { DateChip } from "@/components/DateChip";
 import { format } from "date-fns";
 import { 
   Calendar,
@@ -28,6 +29,7 @@ interface SceneDetailProps {
 
 export function SceneDetail({ scene, open, onOpenChange }: SceneDetailProps) {
   const [scriptCollapsed, setScriptCollapsed] = useState(true);
+  const [shootDate, setShootDate] = useState<Date | null>(scene.shootDate ? new Date(scene.shootDate) : null);
 
   if (!scene) return null;
 
@@ -73,15 +75,14 @@ THWACK! A blood squib hits his shoulder, spinning him around.`;
           </DialogTitle>
           
           {/* Scene Metadata */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-            <div className="flex items-center space-x-2">
-              <Calendar className="w-4 h-4 text-muted-foreground" />
-              <div>
-                <p className="font-medium">Shoot Date</p>
-                <p className="text-muted-foreground">
-                  {scene.shootDate ? format(new Date(scene.shootDate), "MMM d, yyyy") : "TBD"}
-                </p>
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div className="flex items-center space-x-4">
+              <DateChip 
+                label="Shoot" 
+                date={shootDate} 
+                onDateChange={setShootDate} 
+                variant="shoot"
+              />
             </div>
             
             <div className="flex items-center space-x-2">
@@ -133,16 +134,20 @@ THWACK! A blood squib hits his shoulder, spinning him around.`;
                       <StatusChip status={gag.status as StatusType} />
                       <div>
                         <h4 className="font-medium mb-1">{gag.title}</h4>
-                        <div className="flex items-center space-x-3">
+                        <div className="flex items-center space-x-3 flex-wrap">
                           <Badge variant="secondary" className="text-xs px-2 py-1">
                             {gag.category}
                           </Badge>
                           <Badge variant="outline" className="text-xs px-2 py-1">
                             {gag.ownerLane?.replace('_', ' ')}
                           </Badge>
-                          {gag.testDate && (
-                            <span className="text-xs text-muted-foreground">Test: {format(new Date(gag.testDate), 'MMM d')}</span>
-                          )}
+                          <DateChip 
+                            label="Test" 
+                            date={gag.testDate ? new Date(gag.testDate) : null} 
+                            onDateChange={(date) => {}} 
+                            variant="test"
+                            className="text-xs"
+                          />
                         </div>
                       </div>
                     </div>

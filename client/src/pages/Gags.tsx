@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusChip } from "@/components/StatusChip";
 import { TrafficLight } from "@/components/TrafficLight";
+import { DateChip } from "@/components/DateChip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusType, GagCategory } from "@/lib/types";
 import { useState } from "react";
@@ -46,16 +47,16 @@ export default function Gags() {
   });
 
   const getSceneNumber = (sceneId: string) => {
-    const scene = scenes?.find((s: any) => s.id === sceneId);
+    const scene = Array.isArray(scenes) ? scenes.find((s: any) => s.id === sceneId) : null;
     return scene?.number || "Unknown";
   };
 
-  const filteredGags = gags?.filter((gag: any) => {
+  const filteredGags = Array.isArray(gags) ? gags.filter((gag: any) => {
     if (categoryFilter !== "all" && gag.category !== categoryFilter) return false;
     if (statusFilter !== "all" && gag.status !== statusFilter) return false;
     if (ownerFilter !== "all" && gag.ownerLane !== ownerFilter) return false;
     return true;
-  });
+  }) : [];
 
   if (isLoading) {
     return (
@@ -176,10 +177,13 @@ export default function Gags() {
                 <StatusChip status={gag.status as StatusType} />
                 
                 {gag.testDate && (
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <Calendar className="w-4 h-4 mr-2" />
-                    Test: {format(new Date(gag.testDate), "MMM d")}
-                  </div>
+                  <DateChip 
+                    label="Test" 
+                    date={new Date(gag.testDate)} 
+                    onDateChange={(date) => {}} 
+                    variant="test"
+                    className="text-sm"
+                  />
                 )}
 
                 {gag.nextMilestone && (
@@ -225,10 +229,10 @@ export default function Gags() {
       </div>
 
       {/* Empty State */}
-      {!filteredGags?.length && (
+      {!filteredGags.length && (
         <div className="text-center py-12">
           <p className="text-muted-foreground mb-4">
-            {gags?.length ? "No gags match your filters." : "No gags found."}
+            {Array.isArray(gags) && gags.length ? "No gags match your filters." : "No gags found."}
           </p>
           <Button onClick={() => setShowGagForm(true)} data-testid="button-add-first-gag">
             <Plus className="w-4 h-4 mr-2" />

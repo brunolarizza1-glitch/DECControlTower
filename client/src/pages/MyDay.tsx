@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusChip } from "@/components/StatusChip";
+import { DateChip } from "@/components/DateChip";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -41,34 +42,31 @@ export default function MyDay() {
   });
 
   const getGagInfo = (gagId: string) => {
-    return gags?.find((g: any) => g.id === gagId);
+    return Array.isArray(gags) ? gags.find((g: any) => g.id === gagId) : null;
   };
 
   const getSceneInfo = (gagId: string) => {
     const gag = getGagInfo(gagId);
     if (!gag) return null;
-    return scenes?.find((s: any) => s.id === gag.sceneId);
+    return Array.isArray(scenes) ? scenes.find((s: any) => s.id === gag.sceneId) : null;
   };
 
-  const todayTasks = tasks?.filter((task: any) => 
+  const todayTasks = Array.isArray(tasks) ? tasks.filter((task: any) => 
     task.dueDate && isToday(new Date(task.dueDate))
-  ) || [];
+  ) : [];
 
-  const next48hTasks = tasks?.filter((task: any) => {
+  const next48hTasks = Array.isArray(tasks) ? tasks.filter((task: any) => {
     if (!task.dueDate) return false;
     const dueDate = new Date(task.dueDate);
     const tomorrow = addDays(new Date(), 1);
     const dayAfter = addDays(new Date(), 2);
     return isWithinInterval(dueDate, { start: tomorrow, end: dayAfter });
-  }) || [];
+  }) : [];
 
   // Mutation for updating task status
   const updateTaskMutation = useMutation({
     mutationFn: async ({ taskId, updates }: { taskId: string; updates: any }) => {
-      return apiRequest(`/api/tasks/${taskId}`, {
-        method: "PATCH",
-        body: JSON.stringify(updates),
-      });
+      return apiRequest(`/api/tasks/${taskId}`, "PATCH", updates);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users/user-1/tasks"] });
@@ -145,10 +143,13 @@ export default function MyDay() {
           </div>
           
           {task.dueDate && (
-            <div className="flex items-center text-sm text-muted-foreground">
-              <Calendar className="w-4 h-4 mr-2" />
-              Due: {format(new Date(task.dueDate), "MMM d, h:mm a")}
-            </div>
+            <DateChip 
+              label="Due" 
+              date={new Date(task.dueDate)} 
+              onDateChange={(date) => {}} 
+              variant="due"
+              className="text-sm"
+            />
           )}
         </CardHeader>
 

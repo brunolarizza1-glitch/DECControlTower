@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusChip } from "@/components/StatusChip";
 import { TrafficLight } from "@/components/TrafficLight";
+import { DateChip } from "@/components/DateChip";
 import { format } from "date-fns";
 import { 
   Plus, 
@@ -59,6 +60,7 @@ const CATEGORY_COLORS = {
 };
 
 export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
+  if (!gag) return null;
   const [checklistGates, setChecklistGates] = useState({
     materials: false,
     build: false,
@@ -119,6 +121,9 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
   ]);
   const [packList, setPackList] = useState('');
   const [blocker, setBlocker] = useState('');
+  const [testDate, setTestDate] = useState<Date | null>(gag.testDate ? new Date(gag.testDate) : null);
+  const [shootDate, setShootDate] = useState<Date | null>(gag.shootDate ? new Date(gag.shootDate) : null);
+  const [dueDate, setDueDate] = useState<Date | null>(gag.dueDate ? new Date(gag.dueDate) : null);
   
   const [mediaFiles] = useState([
     { id: '1', type: 'image', name: 'test_01.jpg', timestamp: '2024-12-15T10:30:00Z', uploader: 'John Doe' },
@@ -183,8 +188,6 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
     setPinnedNotes(pinnedNotes.filter(note => note.id !== noteId));
   };
 
-  if (!gag) return null;
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl max-h-[95vh] overflow-y-auto">
@@ -192,7 +195,7 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
         {/* Zone 1: Header */}
         <DialogHeader className="pb-4 border-b">
           <DialogTitle className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-4 flex-wrap">
               <h1 className="text-2xl font-bold">{gag.title}</h1>
               <Badge className={CATEGORY_COLORS[gag.category as keyof typeof CATEGORY_COLORS] || "bg-gray-100 text-gray-800"}>
                 {gag.category}
@@ -205,9 +208,25 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
               </Badge>
               <StatusChip status={gag.status as StatusType} />
             </div>
-            <div className="text-sm text-muted-foreground flex items-center">
-              <Calendar className="w-4 h-4 mr-1" />
-              Next: {gag.testDate ? format(new Date(gag.testDate), "MMM d") : "No date set"}
+            <div className="flex items-center space-x-3 flex-wrap mt-2">
+              <DateChip 
+                label="Test" 
+                date={testDate} 
+                onDateChange={setTestDate} 
+                variant="test"
+              />
+              <DateChip 
+                label="Shoot" 
+                date={shootDate} 
+                onDateChange={setShootDate} 
+                variant="shoot"
+              />
+              <DateChip 
+                label="Due" 
+                date={dueDate} 
+                onDateChange={setDueDate} 
+                variant="due"
+              />
             </div>
           </DialogTitle>
         </DialogHeader>
