@@ -293,40 +293,53 @@ export default function Settings() {
     try {
       setLoading(true);
       
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user?.id}-${Date.now()}.${fileExt}`;
-      
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, file);
+      // Convert image to base64 data URL for simple storage
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const dataUrl = e.target?.result as string;
+        
+        try {
+          const { error: updateError } = await supabase.auth.updateUser({
+            data: {
+              avatar_url: dataUrl,
+            }
+          });
 
-      if (uploadError) throw uploadError;
+          if (updateError) throw updateError;
 
-      const { data } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(fileName);
+          setAvatarUrl(dataUrl);
 
-      const { error: updateError } = await supabase.auth.updateUser({
-        data: {
-          avatar_url: data.publicUrl,
+          toast({
+            title: "Avatar updated",
+            description: "Your avatar has been updated successfully.",
+          });
+        } catch (error: any) {
+          toast({
+            title: "Error",
+            description: error.message || "Failed to update avatar",
+            variant: "destructive",
+          });
+        } finally {
+          setLoading(false);
         }
-      });
-
-      if (updateError) throw updateError;
-
-      setAvatarUrl(data.publicUrl);
-
-      toast({
-        title: "Avatar updated",
-        description: "Your avatar has been updated successfully.",
-      });
+      };
+      
+      reader.onerror = () => {
+        toast({
+          title: "Error",
+          description: "Failed to read the image file",
+          variant: "destructive",
+        });
+        setLoading(false);
+      };
+      
+      reader.readAsDataURL(file);
     } catch (error: any) {
       toast({
         title: "Error",
         description: error.message || "Failed to upload avatar",
         variant: "destructive",
       });
-    } finally {
       setLoading(false);
     }
   };
