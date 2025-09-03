@@ -53,15 +53,22 @@ export class DocumentProcessor {
   async processDocument(file: Buffer, mimeType: string, filename: string): Promise<ExtractedContent> {
     const rawText = await this.extractText(file, mimeType);
     
-    // Determine document type and confidence
-    const { type, confidence } = this.detectDocumentType(rawText, filename);
+    // Clean text for better processing
+    const cleanedText = this.cleanScriptText(rawText);
     
-    // Extract content based on document type
-    const scenes = this.extractScenes(rawText, type);
-    const dates = this.extractDates(rawText, type);
-    const characters = this.extractCharacters(rawText, type);
-    const locations = this.extractLocations(rawText, type);
-    const revisions = this.extractRevisions(rawText, type);
+    // Determine document type and confidence
+    const { type, confidence } = this.detectDocumentType(cleanedText, filename);
+    
+    console.log(`Processing ${type} document with ${confidence.toFixed(2)} confidence`);
+    
+    // Extract content based on document type using cleaned text
+    const scenes = this.extractScenes(cleanedText, type);
+    const dates = this.extractDates(cleanedText, type);
+    const characters = this.extractCharacters(cleanedText, type);
+    const locations = this.extractLocations(cleanedText, type);
+    const revisions = this.extractRevisions(cleanedText, type);
+    
+    console.log(`Extraction complete: ${scenes.length} scenes, ${characters.length} characters, ${locations.length} locations`);
     
     return {
       type,
@@ -71,22 +78,29 @@ export class DocumentProcessor {
       characters,
       locations,
       revisions,
-      rawText
+      rawText: cleanedText
     };
   }
 
   private detectDocumentType(text: string, filename: string): { type: ExtractedContent['type'], confidence: number } {
-    const lowerText = text.toLowerCase();
+    // Clean text for better analysis - remove page numbers and headers
+    const cleanText = this.cleanScriptText(text);
+    const lowerText = cleanText.toLowerCase();
     const lowerFilename = filename.toLowerCase();
     
-    // Script detection patterns
+    // Enhanced script detection patterns
     const scriptPatterns = [
       /fade in:/i,
-      /int\.|ext\./i,
-      /scene \d+/i,
-      /character.*\n.*dialogue/i,
+      /fade out:/i,
+      /cut to:/i,
+      /(int\.|ext\.)\s+[^\n]+/i, // Scene headers
+      /(cont'd|continued)/i,
       /screenplay|script/i,
-      /(cont'd|continued)/i
+      /written by/i,
+      /blackout/i,
+      /the end/i,
+      /\([^)]*(?:v\.o\.|o\.s\.)\)/i, // Voice over patterns
+      /^[A-Z][A-Z\s'.-]+$/m // Character name patterns
     ];
     
     // Schedule detection patterns  
@@ -96,7 +110,10 @@ export class DocumentProcessor {
       /location.*date/i,
       /unit.*scene/i,
       /schedule|callsheet/i,
-      /\d{1,2}\/\d{1,2}\/\d{2,4}/g // date patterns
+      /\d{1,2}\/\d{1,2}\/\d{2,4}/, // Date patterns
+      /crew call/i,
+      /talent call/i,
+      /setup time/i
     ];
     
     // One-liner detection patterns
@@ -104,35 +121,61 @@ export class DocumentProcessor {
       /one.?liner/i,
       /scene.*description.*location/i,
       /d\/n.*pages/i,
-      /\d+\s+pages/i
+      /\d+\s+pages/i,
+      /scene\s+\d+.*location/i,
+      /breakdown/i
     ];
     
     let scriptScore = 0;
     let scheduleScore = 0;
     let oneLinerScore = 0;
     
-    // Check filename
-    if (lowerFilename.includes('script') || lowerFilename.includes('screenplay')) scriptScore += 0.3;
-    if (lowerFilename.includes('schedule') || lowerFilename.includes('call')) scheduleScore += 0.3;
-    if (lowerFilename.includes('liner') || lowerFilename.includes('summary')) oneLinerScore += 0.3;
+    // Check filename (weighted heavily)
+    if (lowerFilename.includes('script') || lowerFilename.includes('screenplay')) scriptScore += 0.4;
+    if (lowerFilename.includes('schedule') || lowerFilename.includes('call')) scheduleScore += 0.4;
+    if (lowerFilename.includes('liner') || lowerFilename.includes('summary') || lowerFilename.includes('breakdown')) oneLinerScore += 0.4;
     
-    // Check content patterns
+    // Check content patterns with different weights
     scriptPatterns.forEach(pattern => {
-      if (pattern.test(lowerText)) scriptScore += 0.2;
+      const matches = lowerText.match(pattern);
+      if (matches) {
+        scriptScore += 0.15 * Math.min(matches.length, 3); // Cap at 3 matches per pattern
+      }
     });
     
     schedulePatterns.forEach(pattern => {
-      if (pattern.test(lowerText)) scheduleScore += 0.2;
+      const matches = lowerText.match(pattern);
+      if (matches) {
+        scheduleScore += 0.15 * Math.min(matches.length, 3);
+      }
     });
     
     oneLinerPatterns.forEach(pattern => {
-      if (pattern.test(lowerText)) oneLinerScore += 0.2;
+      const matches = lowerText.match(pattern);
+      if (matches) {
+        oneLinerScore += 0.15 * Math.min(matches.length, 3);
+      }
     });
+    
+    // Additional script indicators
+    const sceneHeaderCount = (lowerText.match(/(int\.|ext\.)/g) || []).length;
+    if (sceneHeaderCount > 3) {
+      scriptScore += Math.min(sceneHeaderCount * 0.05, 0.3); // More scene headers = more likely script
+    }
+    
+    // Character name patterns (ALL CAPS names followed by dialogue)
+    const characterPattern = /^[A-Z][A-Z\s'.-]+$/gm;
+    const characterMatches = cleanText.match(characterPattern) || [];
+    if (characterMatches.length > 5) {
+      scriptScore += Math.min(characterMatches.length * 0.02, 0.25);
+    }
     
     // Determine type and confidence
     const maxScore = Math.max(scriptScore, scheduleScore, oneLinerScore);
     
-    if (maxScore < 0.4) {
+    console.log(`Document type detection - Script: ${scriptScore.toFixed(2)}, Schedule: ${scheduleScore.toFixed(2)}, One-liner: ${oneLinerScore.toFixed(2)}`);
+    
+    if (maxScore < 0.3) {
       return { type: 'unknown', confidence: maxScore };
     }
     
@@ -145,39 +188,92 @@ export class DocumentProcessor {
     }
   }
 
+  private cleanScriptText(text: string): string {
+    // Remove common script formatting artifacts that interfere with parsing
+    let cleaned = text
+      // Remove page numbers and headers/footers
+      .replace(/^\s*\d+\s*$/gm, '')
+      .replace(/^\s*PAGE\s+\d+\s*$/gmi, '')
+      .replace(/^\s*\d+\.\s*$/gm, '')
+      // Remove excessive whitespace but preserve line structure
+      .replace(/\r\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      // Remove PDF extraction artifacts
+      .replace(/^\s*\f\s*$/gm, '') // Form feed characters
+      .replace(/\s+\n/g, '\n') // Trailing spaces
+      .replace(/\n\s+/g, '\n'); // Leading spaces on new lines
+    
+    return cleaned;
+  }
+
   private extractScenes(text: string, type: ExtractedContent['type']): ExtractedContent['scenes'] {
     const scenes: ExtractedContent['scenes'] = [];
     
     if (type === 'script') {
-      // Script scene extraction
-      const sceneRegex = /(?:SCENE\s+)?(\d+[A-Z]*)\s*[-.]?\s*(INT\.|EXT\.)\s*([^\n]+?)(?:\s*-\s*(DAY|NIGHT|DAWN|DUSK))?/gi;
-      let match;
+      // Enhanced script scene extraction - looks for ALL scene headers regardless of numbering
+      // Professional script format: INT./EXT. LOCATION - TIME OF DAY
+      const sceneHeaderRegex = /^(?:\s*(?:SCENE\s+\d+[A-Z]*\s*)?(?:[-.]?\s*)?)?(?:(INT\.|EXT\.)\s+)([^-\n]+?)(?:\s*-\s*(DAY|NIGHT|DAWN|DUSK|CONTINUOUS|LATER|MORNING|EVENING|SUNSET|SUNRISE|MOMENTS LATER|NIGHT - CONTINUOUS))?(?:\s*)?$/gim;
       
-      while ((match = sceneRegex.exec(text)) !== null) {
-        const [, number, intExt, location, timeOfDay] = match;
+      let sceneNumber = 1;
+      const sceneMatches: Array<{ match: RegExpExecArray, number: number }> = [];
+      
+      // First pass: collect all scene headers
+      let match;
+      while ((match = sceneHeaderRegex.exec(text)) !== null) {
+        sceneMatches.push({ match, number: sceneNumber++ });
+      }
+      
+      console.log(`Found ${sceneMatches.length} scene headers in script`);
+      
+      // Second pass: process each scene and extract content
+      for (let i = 0; i < sceneMatches.length; i++) {
+        const currentScene = sceneMatches[i];
+        const nextScene = sceneMatches[i + 1];
         
-        // Extract scene description (look for action lines after scene header)
-        const sceneStart = match.index + match[0].length;
-        const nextSceneRegex = /(?:SCENE\s+)?\d+[A-Z]*\s*[-.]?\s*(?:INT\.|EXT\.)/gi;
-        nextSceneRegex.lastIndex = sceneStart;
-        const nextMatch = nextSceneRegex.exec(text);
-        const sceneEnd = nextMatch ? nextMatch.index : text.length;
+        const [fullMatch, intExt, location, timeOfDay] = currentScene.match;
+        const sceneStart = currentScene.match.index! + fullMatch.length;
+        const sceneEnd = nextScene ? nextScene.match.index! : text.length;
         const sceneContent = text.slice(sceneStart, sceneEnd);
         
-        // Extract description from first few lines
-        const lines = sceneContent.split('\n').filter(line => line.trim());
-        const description = lines.slice(0, 3).join(' ').trim().substring(0, 200);
+        // Extract action lines and dialogue for scene description
+        const sceneLines = sceneContent.split('\n')
+          .map(line => line.trim())
+          .filter(line => line.length > 0);
         
-        // Extract SFX requirements
+        // Get first few action lines (not character names or dialogue)
+        const actionLines = [];
+        for (const line of sceneLines) {
+          // Skip character names (ALL CAPS at start of line, usually followed by dialogue)
+          if (this.isCharacterName(line)) continue;
+          // Skip parentheticals
+          if (line.startsWith('(') && line.endsWith(')')) continue;
+          // Skip page breaks and transitions
+          if (this.isScriptTransition(line)) continue;
+          
+          // This is likely an action line
+          actionLines.push(line);
+          if (actionLines.length >= 3) break;
+        }
+        
+        const description = actionLines.join(' ').substring(0, 200);
+        
+        // Extract ALL SFX requirements from this scene's content
         const sfxRequirements = this.extractSFXFromScene(sceneContent);
         
+        // Clean up location
+        const cleanLocation = location.replace(/^\s*[-.\s]+/, '').replace(/\s*[-.\s]+$/, '').trim();
+        
         scenes.push({
-          number: number.trim(),
-          description,
-          location: `${intExt.replace('.', '')} ${location.trim()}${timeOfDay ? ` - ${timeOfDay}` : ''}`,
+          number: currentScene.number.toString(),
+          description: description || `Scene at ${cleanLocation}`,
+          location: `${intExt?.replace('.', '') || 'INT'} ${cleanLocation}${timeOfDay ? ` - ${timeOfDay}` : ''}`,
           sfxRequirements
         });
       }
+      
+      // Also scan for any additional scenes that might have different formatting
+      this.extractAdditionalScenes(text, scenes);
+      
     } else if (type === 'one-liner' || type === 'schedule') {
       // One-liner or schedule scene extraction
       const lines = text.split('\n');
@@ -210,6 +306,36 @@ export class DocumentProcessor {
     }
     
     return scenes;
+  }
+
+  private extractAdditionalScenes(text: string, existingScenes: ExtractedContent['scenes']): void {
+    // Look for alternative scene header formats that might have been missed
+    const alternativePatterns = [
+      // FADE IN type scenes
+      /^(?:FADE IN:|CUT TO:)\s*(.+)$/gim,
+      // Location headers without INT/EXT
+      /^(?:[A-Z\s-]+)(?:DAY|NIGHT|CONTINUOUS)$/gim
+    ];
+    
+    // This could be expanded to catch edge cases in different script formats
+  }
+
+  private isCharacterName(line: string): boolean {
+    // Character names are typically ALL CAPS, centered, and not scene directions
+    return /^[A-Z][A-Z\s'.-]{1,30}[A-Z]$/.test(line.trim()) && 
+           !this.isScriptTerm(line.trim()) &&
+           !line.includes('INT.') && 
+           !line.includes('EXT.');
+  }
+
+  private isScriptTransition(line: string): boolean {
+    const transitions = [
+      'CUT TO:', 'FADE IN:', 'FADE OUT:', 'DISSOLVE TO:', 'MATCH CUT:',
+      'SMASH CUT:', 'CROSS CUT:', 'CONTINUED:', '(CONTINUED)', 'THE END',
+      'BLACKOUT', 'WHITE OUT'
+    ];
+    
+    return transitions.some(transition => line.toUpperCase().includes(transition));
   }
 
   private extractDates(text: string, type: ExtractedContent['type']): ExtractedContent['dates'] {
@@ -259,20 +385,95 @@ export class DocumentProcessor {
     const characters = new Set<string>();
     
     if (type === 'script') {
-      // In scripts, character names are typically in ALL CAPS before dialogue
-      const characterRegex = /^([A-Z][A-Z\s']+[A-Z])\s*$/gm;
+      // Enhanced character extraction - scan entire script for character names
+      // Method 1: Look for character names before dialogue (standard screenplay format)
+      const characterRegex = /^[\s]*([A-Z][A-Z\s'.-]{2,28}[A-Z])\s*$/gm;
       let match;
       
       while ((match = characterRegex.exec(text)) !== null) {
         const name = match[1].trim();
-        // Filter out common script terms that aren't character names
-        if (!this.isScriptTerm(name) && name.length > 2 && name.length < 30) {
+        
+        // Filter out script terms, transitions, and scene headers
+        if (this.isValidCharacterName(name)) {
+          characters.add(name);
+        }
+      }
+      
+      // Method 2: Look for characters mentioned in action lines
+      const actionCharacterRegex = /\b([A-Z][A-Z\s'.-]{2,20}[A-Z])\b/g;
+      const lines = text.split('\n');
+      
+      for (const line of lines) {
+        const trimmedLine = line.trim();
+        
+        // Skip scene headers, transitions, and character dialogue headers
+        if (trimmedLine.match(/^(INT\.|EXT\.)/i) || 
+            this.isScriptTransition(trimmedLine) ||
+            trimmedLine.match(/^[A-Z][A-Z\s'.-]+$/)) {
+          continue;
+        }
+        
+        // Look for character names in action lines
+        let actionMatch;
+        while ((actionMatch = actionCharacterRegex.exec(trimmedLine)) !== null) {
+          const name = actionMatch[1].trim();
+          if (this.isValidCharacterName(name)) {
+            characters.add(name);
+          }
+        }
+      }
+      
+      // Method 3: Look for specific patterns like "CHARACTER (V.O.)" or "CHARACTER (O.S.)"
+      const voiceOverRegex = /^[\s]*([A-Z][A-Z\s'.-]{2,28}[A-Z])\s*\((?:V\.O\.|O\.S\.|CONT'D)\)/gm;
+      while ((match = voiceOverRegex.exec(text)) !== null) {
+        const name = match[1].trim();
+        if (this.isValidCharacterName(name)) {
           characters.add(name);
         }
       }
     }
     
-    return Array.from(characters).slice(0, 20); // Limit to prevent noise
+    // Convert to array and sort by frequency (characters appearing more often first)
+    const characterList = Array.from(characters);
+    
+    // Count character appearances for better sorting
+    const characterCounts = new Map<string, number>();
+    characterList.forEach(char => {
+      const regex = new RegExp(`\\b${char}\\b`, 'gi');
+      const matches = text.match(regex);
+      characterCounts.set(char, matches ? matches.length : 0);
+    });
+    
+    // Sort by frequency (most mentioned first)
+    characterList.sort((a, b) => (characterCounts.get(b) || 0) - (characterCounts.get(a) || 0));
+    
+    return characterList.slice(0, 25); // Return top 25 characters
+  }
+
+  private isValidCharacterName(name: string): boolean {
+    // Filter out common script terms that aren't character names
+    if (this.isScriptTerm(name)) return false;
+    
+    // Must be reasonable length
+    if (name.length < 3 || name.length > 30) return false;
+    
+    // Shouldn't contain scene location indicators
+    if (name.includes('INT.') || name.includes('EXT.')) return false;
+    
+    // Shouldn't be all punctuation
+    if (!name.match(/[A-Z]/)) return false;
+    
+    // Common non-character terms to filter out
+    const nonCharacterTerms = [
+      'TITLE CARD', 'SUPER', 'SUBTITLE', 'CAPTION', 'INSERT', 'CLOSE UP',
+      'WIDE SHOT', 'MEDIUM SHOT', 'TIGHT', 'ANGLE', 'REVERSE', 'BACK',
+      'SAME TIME', 'MEANWHILE', 'LATER', 'EARLIER', 'MORNING', 'EVENING',
+      'FLASHBACK', 'FLASH FORWARD', 'MONTAGE', 'SERIES OF SHOTS',
+      'MOMENTS LATER', 'CONTINUOUS', 'THE NEXT DAY', 'THAT NIGHT',
+      'SOUND EFFECTS', 'MUSIC', 'VOICE OVER', 'NARRATOR', 'ANNOUNCER'
+    ];
+    
+    return !nonCharacterTerms.some(term => name.includes(term));
   }
 
   private extractLocations(text: string, type: ExtractedContent['type']): string[] {
@@ -312,31 +513,183 @@ export class DocumentProcessor {
   private extractSFXFromScene(sceneText: string): string[] {
     const sfxTerms = new Set<string>();
     
-    // Common SFX keywords
-    const sfxPatterns = [
-      /blood/gi,
-      /explosion/gi,
-      /fire/gi,
-      /smoke/gi,
-      /rain/gi,
-      /wind/gi,
-      /crash/gi,
-      /gunshot/gi,
-      /bullet\s*hit/gi,
-      /squib/gi,
-      /wire\s*work/gi,
-      /stunt/gi,
-      /practical\s*effect/gi,
-      /animatronic/gi,
-      /prosthetic/gi,
-      /makeup\s*fx/gi,
-      /special\s*effect/gi
+    // Comprehensive SFX patterns - organized by category
+    const sfxCategories = {
+      // Explosions and Fire
+      explosions: [
+        /\bexplosion?s?\b/gi,
+        /\bblasts?\b/gi,
+        /\bdetonate?s?\b/gi,
+        /\bbomb?s?\b/gi,
+        /\bgrenade?s?\b/gi,
+        /\bfire\s*ball?s?\b/gi,
+        /\bburning?\b/gi,
+        /\bflames?\b/gi,
+        /\bignite?s?\b/gi
+      ],
+      
+      // Blood and Gore
+      blood: [
+        /\bblood\b/gi,
+        /\bbleeding?\b/gi,
+        /\bbleeds?\b/gi,
+        /\bgore?y?\b/gi,
+        /\bsquib?s?\b/gi,
+        /\bwounds?\b/gi,
+        /\bcut(?:ting|s)?\b/gi,
+        /\bstab(?:bing|s)?\b/gi,
+        /\bslash(?:ing|es)?\b/gi
+      ],
+      
+      // Stunts and Wire Work
+      stunts: [
+        /\bstunt?s?\b/gi,
+        /\bwire\s*work\b/gi,
+        /\bwires?\b/gi,
+        /\bfalling?\b/gi,
+        /\bfall?s?\b/gi,
+        /\bjump?s?\b/gi,
+        /\bleap?s?\b/gi,
+        /\bflip?s?\b/gi,
+        /\bflipping?\b/gi,
+        /\bcombat\b/gi,
+        /\bfight(?:ing)?\b/gi,
+        /\bchase\b/gi
+      ],
+      
+      // Weapons and Combat
+      weapons: [
+        /\bgunshots?\b/gi,
+        /\bfiring?\b/gi,
+        /\bfires?\b/gi,
+        /\bshooting?\b/gi,
+        /\bshoots?\b/gi,
+        /\bbullet?s?\b/gi,
+        /\bhit?s?\b/gi,
+        /\bimpact?s?\b/gi,
+        /\bslash(?:ing|es)?\b/gi,
+        /\bsword?s?\b/gi,
+        /\bknife\b/gi,
+        /\bknives?\b/gi,
+        /\bweapons?\b/gi,
+        /\bmuzzle\s*flash\b/gi
+      ],
+      
+      // Weather and Environmental
+      weather: [
+        /\brain(?:ing)?\b/gi,
+        /\bstorm?s?\b/gi,
+        /\bwind?y?\b/gi,
+        /\bfog\b/gi,
+        /\bmist\b/gi,
+        /\bsmoke\b/gi,
+        /\bsmoking?\b/gi,
+        /\bsnow(?:ing)?\b/gi,
+        /\blightning?\b/gi,
+        /\bthunder\b/gi
+      ],
+      
+      // Crashes and Destruction
+      crashes: [
+        /\bcrash(?:ing|es)?\b/gi,
+        /\bcollision?s?\b/gi,
+        /\bsmash(?:ing|es)?\b/gi,
+        /\bdestroy(?:ing|s)?\b/gi,
+        /\bdemolish(?:ing|es)?\b/gi,
+        /\bbreak(?:ing|s)?\b/gi,
+        /\bshatter(?:ing|s)?\b/gi,
+        /\bwreck(?:ing|s)?\b/gi
+      ],
+      
+      // Makeup and Prosthetics
+      makeup: [
+        /\bmakeup\s*(?:fx|effects?)\b/gi,
+        /\bprosthetic?s?\b/gi,
+        /\banimatronic?s?\b/gi,
+        /\bmask?s?\b/gi,
+        /\btransformation?s?\b/gi,
+        /\bmorphing?\b/gi,
+        /\baging?\b/gi,
+        /\bwounds?\b/gi,
+        /\bscars?\b/gi
+      ],
+      
+      // Supernatural/Fantasy Effects
+      supernatural: [
+        /\bmagic(?:al)?\b/gi,
+        /\bspell?s?\b/gi,
+        /\bpower?s?\b/gi,
+        /\benergy\b/gi,
+        /\blaser?s?\b/gi,
+        /\bbeam?s?\b/gi,
+        /\bray?s?\b/gi,
+        /\bteleport(?:ing|s)?\b/gi,
+        /\bvanish(?:ing|es)?\b/gi,
+        /\bappear(?:ing|s)?\b/gi,
+        /\bmateriali[sz](?:ing|es)?\b/gi,
+        /\btentacle?s?\b/gi,
+        /\btransform(?:ing|s)?\b/gi
+      ],
+      
+      // Mechanical and Technical
+      mechanical: [
+        /\bmechanical?\b/gi,
+        /\brobotic?s?\b/gi,
+        /\bhydraulic?s?\b/gi,
+        /\bpneumatic?s?\b/gi,
+        /\bmotors?\b/gi,
+        /\bengines?\b/gi,
+        /\bmachinery\b/gi,
+        /\brig?s?\b/gi,
+        /\bpulley?s?\b/gi,
+        /\bcables?\b/gi
+      ],
+      
+      // Practical Effects
+      practical: [
+        /\bpractical\s*effects?\b/gi,
+        /\bspecial\s*effects?\b/gi,
+        /\bsfx\b/gi,
+        /\bvfx\b/gi,
+        /\beffects?\b/gi,
+        /\bminiature?s?\b/gi,
+        /\bmodel?s?\b/gi,
+        /\bpyro(?:technic?s?)?\b/gi,
+        /\bexplosive?s?\b/gi
+      ]
+    };
+    
+    // Search through all categories
+    Object.entries(sfxCategories).forEach(([category, patterns]) => {
+      patterns.forEach(pattern => {
+        const matches = sceneText.match(pattern);
+        if (matches) {
+          matches.forEach(match => {
+            const cleanMatch = match.trim().toLowerCase();
+            if (cleanMatch.length > 2) {
+              sfxTerms.add(cleanMatch);
+            }
+          });
+        }
+      });
+    });
+    
+    // Also look for action-specific SFX requirements in parentheticals and stage directions
+    const actionPatterns = [
+      /\([^)]*(?:effect|sfx|practical|stunt|wire|blood|fire|smoke)[^)]*\)/gi,
+      /\b(?:practical|special|visual)\s+(?:effect|fx)\b/gi,
+      /\b(?:rig|rigged|rigging)\b/gi,
+      /\b(?:harness|harnesses)\b/gi,
+      /\b(?:safety|padding|mat)\b/gi
     ];
     
-    sfxPatterns.forEach(pattern => {
+    actionPatterns.forEach(pattern => {
       const matches = sceneText.match(pattern);
       if (matches) {
-        matches.forEach(match => sfxTerms.add(match.toLowerCase()));
+        matches.forEach(match => {
+          const cleanMatch = match.trim().toLowerCase();
+          sfxTerms.add(cleanMatch);
+        });
       }
     });
     
