@@ -17,7 +17,9 @@ import {
   ChevronDown,
   ChevronRight,
   Plus,
-  Target
+  Target,
+  MessageSquare,
+  Paperclip
 } from "lucide-react";
 import { StatusType } from "@/lib/types";
 
@@ -62,108 +64,89 @@ THWACK! A blood squib hits his shoulder, spinning him around.`;
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         
-        {/* Zone 1: Header (Meta + R/A/G Light) */}
-        <DialogHeader className="pb-6 border-b space-y-4">
+        {/* Scene Detail Header */}
+        <DialogHeader className="pb-6 border-b">
           <DialogTitle className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold">Scene {scene.sceneNumber || '27A'}</h1>
-              <TrafficLight status={scene.status as StatusType} />
+            <div className="flex items-center gap-4">
+              <h1 className="title">Scene {scene.number || scene.sceneNumber || '27A'}</h1>
+              <div className="body-text text-muted-foreground">{scene.location || 'Warehouse Interior'}</div>
+              <Badge variant="outline" className="microcopy">{scene.unit || 'Main Unit'}</Badge>
+              <TrafficLight status={scene.readiness as StatusType} size="sm" />
             </div>
-            <Button variant="outline" size="sm">
-              Edit Scene
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button variant="outline" size="sm" data-testid="button-add-note">
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Add Note
+              </Button>
+              <Button size="sm" data-testid="button-add-gag">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Gag
+              </Button>
+            </div>
           </DialogTitle>
           
-          {/* Scene Metadata */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            <div className="flex items-center space-x-4">
-              <DateChip 
-                label="Shoot" 
-                date={shootDate} 
-                onDateChange={setShootDate} 
-                variant="shoot"
-              />
-            </div>
-            
-            <div className="flex items-center space-x-2">
-              <Users className="w-4 h-4 text-muted-foreground" />
-              <div>
-                <p className="font-medium">Unit</p>
-                <p className="text-muted-foreground">{scene.unit || 'Main Unit'}</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center space-x-2">
-              <Clock className="w-4 h-4 text-muted-foreground" />
-              <div>
-                <p className="font-medium">Pages</p>
-                <p className="text-muted-foreground">{scene.pages || '2-3/8'}</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center space-x-2">
-              <MapPin className="w-4 h-4 text-muted-foreground" />
-              <div>
-                <p className="font-medium">Location</p>
-                <p className="text-muted-foreground">{scene.location || 'Warehouse Interior'}</p>
-              </div>
-            </div>
+          {/* Scene Info Chips */}
+          <div className="flex items-center gap-3">
+            <DateChip 
+              label="Shoot" 
+              date={shootDate} 
+              onDateChange={setShootDate} 
+              variant="shoot"
+            />
+            <Badge variant="outline" className="microcopy">
+              <Clock className="w-3 h-3 mr-1" />
+              {scene.pages || '2-3/8'} pages
+            </Badge>
           </div>
         </DialogHeader>
 
         <div className="space-y-8 mt-8">
           
-          {/* Zone 2: Gags List */}
+          {/* Scene Gags */}
           <div>
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold flex items-center">
-                <Target className="w-5 h-5 mr-2" />
-                Scene Gags ({sceneGags.length})
-              </h3>
-              <Button variant="outline" size="sm" data-testid="button-add-gag">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Gag
-              </Button>
-            </div>
+            <h3 className="section-header mb-4 flex items-center">
+              <Target className="w-4 h-4 mr-2" />
+              Scene Gags ({sceneGags.length})
+            </h3>
             
-            <div className="space-y-4">
-              {sceneGags.map((gag, index) => (
-                <div key={gag.id}>
-                  <div className="flex items-center justify-between py-4 hover:bg-muted/30 rounded-lg px-2 cursor-pointer" data-testid={`gag-item-${gag.id}`}>
-                    <div className="flex items-center space-x-4">
-                      <StatusChip status={gag.status as StatusType} />
-                      <div>
-                        <h4 className="font-medium mb-1">{gag.title}</h4>
-                        <div className="flex items-center space-x-3 flex-wrap">
-                          <Badge variant="secondary" className="text-xs px-2 py-1">
-                            {gag.category}
-                          </Badge>
-                          <Badge variant="outline" className="text-xs px-2 py-1">
+            <div className="space-y-3">
+              {sceneGags.map((gag) => (
+                <Card key={gag.id} className="cursor-pointer hover:bg-muted/20 transition-colors" data-testid={`card-gag-${gag.id}`}>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <h4 className="body-text font-medium">{gag.title}</h4>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="microcopy">
                             {gag.ownerLane?.replace('_', ' ')}
                           </Badge>
+                          <StatusChip status={gag.status as StatusType} size="sm" />
                           <DateChip 
                             label="Test" 
                             date={gag.testDate ? new Date(gag.testDate) : null} 
                             onDateChange={(date) => {}} 
                             variant="test"
-                            className="text-xs"
+                            className="microcopy"
                           />
+                          <Badge variant="secondary" className="microcopy flex items-center gap-1">
+                            <Paperclip className="w-3 h-3" />
+                            3
+                          </Badge>
                         </div>
                       </div>
+                      <Button variant="ghost" size="sm" data-testid={`button-view-gag-${gag.id}`}>
+                        View Details
+                      </Button>
                     </div>
-                    <Button variant="ghost" size="sm">
-                      View Details
-                    </Button>
-                  </div>
-                  {index < sceneGags.length - 1 && <div className="border-t border-muted/30" />}
-                </div>
+                  </CardContent>
+                </Card>
               ))}
               
               {sceneGags.length === 0 && (
                 <div className="text-center py-12 text-muted-foreground">
                   <Target className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                  <p className="mb-3">No gags assigned to this scene</p>
-                  <Button variant="outline" size="sm">
+                  <p className="body-text mb-3">No gags assigned to this scene</p>
+                  <Button variant="outline" size="sm" data-testid="button-add-first-gag">
                     Add First Gag
                   </Button>
                 </div>
@@ -171,18 +154,15 @@ THWACK! A blood squib hits his shoulder, spinning him around.`;
             </div>
           </div>
 
-          {/* Subtle divider */}
-          <div className="border-t border-muted/30" />
-          
-          {/* Zone 3: Script Excerpt (Collapsible by Default) */}
-          <div>
+          {/* Script Excerpt (Collapsible) */}
+          <div className="border-t border-muted/30 pt-8">
             <Collapsible open={!scriptCollapsed} onOpenChange={(open) => setScriptCollapsed(!open)}>
               <div className="mb-6">
                 <CollapsibleTrigger asChild>
                   <Button variant="ghost" className="w-full justify-start p-0 h-auto hover:bg-transparent" data-testid="button-toggle-script">
                     <div className="flex items-center justify-between w-full">
-                      <h3 className="text-lg font-semibold flex items-center">
-                        <FileText className="w-5 h-5 mr-2" />
+                      <h3 className="section-header flex items-center">
+                        <FileText className="w-4 h-4 mr-2" />
                         Script Excerpt
                       </h3>
                       {scriptCollapsed ? 
@@ -197,12 +177,12 @@ THWACK! A blood squib hits his shoulder, spinning him around.`;
               <CollapsibleContent>
                 <div className="space-y-4">
                   <div className="bg-muted/20 p-6 rounded-lg">
-                    <pre className="text-sm leading-relaxed whitespace-pre-wrap font-mono">
+                    <pre className="body-text leading-relaxed whitespace-pre-wrap font-mono">
                       {scriptExcerpt}
                     </pre>
                   </div>
                   <div className="flex justify-end">
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" data-testid="button-view-full-script">
                       View Full Script
                     </Button>
                   </div>
