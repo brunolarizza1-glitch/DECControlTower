@@ -117,8 +117,23 @@ export function useAuth() {
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    return { error };
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Supabase signOut error:', error);
+      }
+      // Clear user state regardless of Supabase result
+      setUser(null);
+      // Clear any stored session data
+      localStorage.removeItem('selectedProjectId');
+      return { error };
+    } catch (err) {
+      console.error('SignOut failed:', err);
+      // Still clear user state even if signOut fails
+      setUser(null);
+      localStorage.removeItem('selectedProjectId');
+      return { error: err };
+    }
   };
 
   return {

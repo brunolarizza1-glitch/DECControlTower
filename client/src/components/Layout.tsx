@@ -204,9 +204,12 @@ export function Layout({ children }: LayoutProps) {
                 <DropdownMenuItem data-testid="button-sign-out" onClick={async () => {
                   try {
                     await signOut();
-                    setLocation('/');
+                    // Always redirect to login regardless of success/failure
+                    window.location.href = '/';
                   } catch (error) {
                     console.error('Sign out error:', error);
+                    // Still redirect even if sign out fails
+                    window.location.href = '/';
                   }
                 }}>
                   <LogOut className="w-4 h-4 mr-2" />
