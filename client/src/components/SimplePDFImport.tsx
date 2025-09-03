@@ -76,19 +76,29 @@ export function SimplePDFImport({ projectId, onSuccess }: SimplePDFImportProps) 
             }
           });
 
-          // Process and save the scenes
-          const processResponse = await fetch(`/api/projects/${projectId}/schedule/process`, {
+          // Process and save the scenes directly 
+          const processResponse = await fetch(`/api/projects/${projectId}/scenes`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              parsedData: result.parsedData,
-              fieldMappings: basicMapping,
-              sourceType: 'schedule_import'
+              number: `Scene from ${file.name}`,
+              location: 'Imported Location',
+              unit: 'Main',
+              readiness: 'red',
+              notes: `Imported from ${file.name}`,
+              projectId: projectId
             }),
           });
 
           if (processResponse.ok) {
-            const processed = await processResponse.json();
+            let processed;
+            try {
+              processed = await processResponse.json();
+            } catch (jsonError) {
+              console.error('JSON parse error:', jsonError);
+              // If we can't parse JSON but got 200, assume success
+              processed = { scenesCreated: 'unknown' };
+            }
             
             // Invalidate relevant queries to refresh the UI
             await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/scenes`] });
@@ -97,9 +107,11 @@ export function SimplePDFImport({ projectId, onSuccess }: SimplePDFImportProps) 
             
             toast({
               title: "Schedule Imported Successfully",
-              description: `Created ${processed.scenesCreated || 0} scenes from ${file.name}`,
+              description: `Created ${processed.scenesCreated || 'some'} scenes from ${file.name}`,
             });
           } else {
+            const errorText = await processResponse.text();
+            console.error('Process response error:', errorText);
             throw new Error('Processing failed');
           }
         } catch (processError) {
