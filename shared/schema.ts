@@ -311,3 +311,28 @@ export const insertCanonicalSceneSchema = createInsertSchema(canonicalScenes).om
 
 export type CanonicalScene = typeof canonicalScenes.$inferSelect;
 export type InsertCanonicalScene = z.infer<typeof insertCanonicalSceneSchema>;
+
+// Mapping Profiles for import auto-detection and saving defaults
+export const mappingProfiles = pgTable('mapping_profiles', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id').notNull().references(() => projects.id),
+  name: text('name').notNull(), // e.g., "One-Liner v2", "Shooting Schedule Default"
+  sourceType: text('source_type').notNull(), // 'script' | 'one_liner' | 'shooting'
+  columnToFieldMap: jsonb('column_to_field_map').notNull(), // { "SCN": "scene_number", "SLUG": "scene_slug" }
+  dateFormat: text('date_format').default('YYYY-MM-DD'), // YYYY-MM-DD, MM/DD/YYYY, DD-MMM-YYYY
+  timeFormat: text('time_format').default('HH:mm'), // HH:mm, h:mm A
+  delimiterRules: jsonb('delimiter_rules').default('{"trim": true, "collapseSpaces": true, "convertSmartQuotes": true}'),
+  isDefault: boolean('is_default').default(false), // One default per project/sourceType
+  confidence: integer('confidence').default(0), // 0-100, calculated during auto-detection
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+export const insertMappingProfileSchema = createInsertSchema(mappingProfiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type MappingProfile = typeof mappingProfiles.$inferSelect;
+export type InsertMappingProfile = z.infer<typeof insertMappingProfileSchema>;

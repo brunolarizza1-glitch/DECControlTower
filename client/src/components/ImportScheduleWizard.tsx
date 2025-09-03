@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,6 +11,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { Upload, FileSpreadsheet, Loader2, CheckCircle2, AlertCircle, ArrowRight, Settings, Download } from "lucide-react";
 import { format } from "date-fns";
+import { MappingGrid } from "@/components/MappingGrid";
+import { apiRequest } from "@/lib/queryClient";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 interface ImportScheduleWizardProps {
   open: boolean;
@@ -50,8 +53,13 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
   const [isUploading, setIsUploading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [importResult, setImportResult] = useState<any>(null);
+  const [detectionResult, setDetectionResult] = useState<any>(null);
+  const [currentProfile, setCurrentProfile] = useState<any>(null);
+  const [isValid, setIsValid] = useState(false);
+  const [missingFields, setMissingFields] = useState<string[]>([]);
 
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -92,19 +100,26 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
       const result = await response.json();
       setParsedData(result.parsedData);
       
-      // Try to load existing field mappings
+      // Auto-detect mapping
       try {
-        const mappingResponse = await fetch(
-          `/api/projects/${projectId}/field-mappings?fileType=csv`
+        const detectionResponse = await apiRequest(`/api/projects/${projectId}/mapping/auto-detect`, {
+          method: 'POST',
+          body: JSON.stringify({ headers: result.parsedData.headers }),
+          headers: { 'Content-Type': 'application/json' }
+        });
+        setDetectionResult(detectionResponse);
+        setFieldMappings(detectionResponse.columnToFieldMap);
+        
+        // Check for existing default profile
+        const profileResponse = await apiRequest(
+          `/api/projects/${projectId}/mapping-profiles/default?sourceType=${detectionResponse.sourceType}`
         );
-        if (mappingResponse.ok) {
-          const existingMapping = await mappingResponse.json();
-          if (existingMapping?.mappings) {
-            setFieldMappings(existingMapping.mappings);
-          }
+        if (profileResponse) {
+          setCurrentProfile(profileResponse);
+          setFieldMappings(profileResponse.columnToFieldMap);
         }
       } catch (error) {
-        console.log('No existing mappings found');
+        console.log('Auto-detection failed, using manual mapping');
       }
 
       setStep('mapping');
@@ -117,6 +132,84 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
       });
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  // Validate mapping whenever it changes
+  useEffect(() => {
+    if (!detectionResult) return;
+    
+    const validateMapping = async () => {
+      try {
+        const response = await fetch('/api/mapping/validate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            columnToFieldMap: fieldMappings,
+            sourceType: detectionResult.sourceType
+          })
+        });
+        const validation = await response.json();
+        setIsValid(validation.isValid);
+        setMissingFields(validation.missingFields || []);
+      } catch (error) {
+        console.warn('Validation failed:', error);
+        setIsValid(false);
+      }
+    };
+    
+    validateMapping();
+  }, [fieldMappings, detectionResult]);
+
+  const handleMappingChange = (newMapping: Record<string, string>) => {
+    setFieldMappings(newMapping);
+  };
+
+  const handleSaveAsDefault = async () => {
+    if (!detectionResult || !isValid) return;
+    
+    try {
+      const nextVersion = currentProfile ? 
+        parseInt(currentProfile.name.split('v')[1] || '0') + 1 : 1;
+      
+      const profileName = `${detectionResult.sourceType.replace('_', ' ')} v${nextVersion}`;
+      
+      const profile = await apiRequest(`/api/projects/${projectId}/mapping-profiles`, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: profileName,
+          sourceType: detectionResult.sourceType,
+          columnToFieldMap: fieldMappings,
+          confidence: detectionResult.confidence,
+          isDefault: false
+        })
+      });
+      
+      // Set as default
+      await apiRequest(`/api/projects/${projectId}/mapping-profiles/${profile.id}/set-default`, {
+        method: 'POST',
+        body: JSON.stringify({ sourceType: detectionResult.sourceType })
+      });
+      
+      setCurrentProfile({ ...profile, isDefault: true });
+      
+      toast({
+        title: "Mapping Saved",
+        description: `Saved as default for ${detectionResult.sourceType.replace('_', ' ')}. We'll prefill this next time.`
+      });
+    } catch (error) {
+      console.error('Failed to save mapping profile:', error);
+      toast({
+        title: "Save Failed",
+        description: "Failed to save mapping profile. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleApplyOnce = () => {
+    if (isValid) {
+      setStep('preview');
     }
   };
 
@@ -312,98 +405,23 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
           )}
 
           {/* Step 2: Field Mapping */}
-          {step === 'mapping' && parsedData && (
-            <div className="space-y-6 p-4">
-              <div>
-                <h3 className="text-lg font-semibold mb-2">Map CSV Fields</h3>
-                <p className="text-muted-foreground mb-4">
-                  Match your CSV columns to the system fields. Required fields are marked with *.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Field Mappings */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Field Mappings</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ScrollArea className="h-64">
-                      <div className="space-y-4">
-                        {parsedData.headers.map((csvField) => (
-                          <div key={csvField} className="space-y-2">
-                            <Label>
-                              {csvField}
-                              <Badge variant="outline" className="ml-2 text-xs">CSV</Badge>
-                            </Label>
-                            <Select 
-                              value={fieldMappings[csvField] || ''}
-                              onValueChange={(value) => handleFieldMappingChange(csvField, value)}
-                            >
-                              <SelectTrigger data-testid={`select-mapping-${csvField}`}>
-                                <SelectValue placeholder="Select field..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="">-- Skip this field --</SelectItem>
-                                {AVAILABLE_FIELDS.map((field) => (
-                                  <SelectItem key={field.key} value={field.key}>
-                                    {field.label}
-                                    {field.required && <span className="text-red-500 ml-1">*</span>}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        ))}
-                      </div>
-                    </ScrollArea>
-                  </CardContent>
-                </Card>
-
-                {/* Preview */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Data Preview</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ScrollArea className="h-64">
-                      <div className="space-y-4">
-                        {parsedData.preview.map((row, index) => (
-                          <div key={index} className="border rounded p-3">
-                            <div className="text-sm font-medium mb-2">Row {index + 1}</div>
-                            <div className="space-y-1 text-xs">
-                              {Object.entries(row).map(([key, value]) => (
-                                <div key={key} className="flex justify-between">
-                                  <span className="text-muted-foreground">{key}:</span>
-                                  <span className="font-mono">{String(value).slice(0, 30)}...</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </ScrollArea>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div className="flex justify-between">
+          {step === 'mapping' && parsedData && detectionResult && (
+            <div className="p-4">
+              <MappingGrid
+                headers={parsedData.headers}
+                sampleData={parsedData.data}
+                detectionResult={detectionResult}
+                onMappingChange={handleMappingChange}
+                onSaveAsDefault={handleSaveAsDefault}
+                onApplyOnce={handleApplyOnce}
+                currentProfile={currentProfile}
+                isValid={isValid}
+                missingFields={missingFields}
+              />
+              
+              <div className="flex justify-between mt-6 pt-4 border-t">
                 <Button variant="outline" onClick={() => setStep('upload')}>
                   Back
-                </Button>
-                <Button 
-                  onClick={handlePreview}
-                  disabled={isProcessing}
-                  data-testid="button-preview-changes"
-                >
-                  {isProcessing ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    'Preview Changes'
-                  )}
                 </Button>
               </div>
             </div>

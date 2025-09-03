@@ -12,7 +12,8 @@ import {
   type ParsedScene, type InsertParsedScene,
   type FieldMapping, type InsertFieldMapping,
   type ScheduleChange, type InsertScheduleChange,
-  type CanonicalScene, type InsertCanonicalScene
+  type CanonicalScene, type InsertCanonicalScene,
+  type MappingProfile, type InsertMappingProfile
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -91,6 +92,13 @@ export interface IStorage {
   getCanonicalScenesByProject(projectId: string): Promise<CanonicalScene[]>;
   createCanonicalScene(scene: InsertCanonicalScene): Promise<CanonicalScene>;
   updateCanonicalScene(id: string, updates: Partial<CanonicalScene>): Promise<CanonicalScene | undefined>;
+  
+  // Mapping Profiles
+  getMappingProfilesByProject(projectId: string, sourceType?: string): Promise<MappingProfile[]>;
+  getDefaultMappingProfile(projectId: string, sourceType: string): Promise<MappingProfile | undefined>;
+  createMappingProfile(profile: InsertMappingProfile): Promise<MappingProfile>;
+  updateMappingProfile(id: string, updates: Partial<MappingProfile>): Promise<MappingProfile | undefined>;
+  setDefaultMappingProfile(projectId: string, sourceType: string, profileId: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -108,6 +116,7 @@ export class MemStorage implements IStorage {
   private fieldMappings: Map<string, FieldMapping> = new Map();
   private scheduleChanges: Map<string, ScheduleChange> = new Map();
   private canonicalScenes: Map<string, CanonicalScene> = new Map();
+  private mappingProfiles: Map<string, MappingProfile> = new Map();
 
   constructor() {
     this.seedData();
@@ -586,6 +595,68 @@ export class MemStorage implements IStorage {
     };
     this.canonicalScenes.set(id, updated);
     return updated;
+  }
+
+  // Mapping Profiles methods
+  async getMappingProfilesByProject(projectId: string, sourceType?: string): Promise<MappingProfile[]> {
+    return Array.from(this.mappingProfiles.values())
+      .filter(profile => {
+        if (profile.projectId !== projectId) return false;
+        if (sourceType && profile.sourceType !== sourceType) return false;
+        return true;
+      })
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  }
+
+  async getDefaultMappingProfile(projectId: string, sourceType: string): Promise<MappingProfile | undefined> {
+    return Array.from(this.mappingProfiles.values())
+      .find(profile => 
+        profile.projectId === projectId && 
+        profile.sourceType === sourceType && 
+        profile.isDefault
+      );
+  }
+
+  async createMappingProfile(insertProfile: InsertMappingProfile): Promise<MappingProfile> {
+    const id = randomUUID();
+    const profile: MappingProfile = {
+      ...insertProfile,
+      id,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.mappingProfiles.set(id, profile);
+    return profile;
+  }
+
+  async updateMappingProfile(id: string, updates: Partial<MappingProfile>): Promise<MappingProfile | undefined> {
+    const existing = this.mappingProfiles.get(id);
+    if (!existing) return undefined;
+
+    const updated = { 
+      ...existing, 
+      ...updates, 
+      updatedAt: new Date() 
+    };
+    this.mappingProfiles.set(id, updated);
+    return updated;
+  }
+
+  async setDefaultMappingProfile(projectId: string, sourceType: string, profileId: string): Promise<void> {
+    // Clear existing default for this project/sourceType
+    for (const profile of this.mappingProfiles.values()) {
+      if (profile.projectId === projectId && profile.sourceType === sourceType && profile.isDefault) {
+        const updated = { ...profile, isDefault: false, updatedAt: new Date() };
+        this.mappingProfiles.set(profile.id, updated);
+      }
+    }
+    
+    // Set new default
+    const profile = this.mappingProfiles.get(profileId);
+    if (profile) {
+      const updated = { ...profile, isDefault: true, updatedAt: new Date() };
+      this.mappingProfiles.set(profileId, updated);
+    }
   }
 }
 

@@ -544,6 +544,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Mapping Profiles endpoints
+  app.get("/api/projects/:projectId/mapping-profiles", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { sourceType } = req.query;
+      const profiles = await storage.getMappingProfilesByProject(projectId, sourceType as string);
+      res.json(profiles);
+    } catch (error) {
+      console.error('Error getting mapping profiles:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  app.get("/api/projects/:projectId/mapping-profiles/default", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { sourceType } = req.query;
+      if (!sourceType) {
+        return res.status(400).json({ error: 'sourceType query parameter is required' });
+      }
+      const profile = await storage.getDefaultMappingProfile(projectId, sourceType as string);
+      res.json(profile || null);
+    } catch (error) {
+      console.error('Error getting default mapping profile:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  app.post("/api/projects/:projectId/mapping-profiles", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const profileData = { ...req.body, projectId };
+      const profile = await storage.createMappingProfile(profileData);
+      res.json(profile);
+    } catch (error) {
+      console.error('Error creating mapping profile:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  app.post("/api/projects/:projectId/mapping-profiles/:profileId/set-default", async (req, res) => {
+    try {
+      const { projectId, profileId } = req.params;
+      const { sourceType } = req.body;
+      await storage.setDefaultMappingProfile(projectId, sourceType, profileId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error setting default mapping profile:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  // Auto-detect mapping endpoint
+  app.post("/api/projects/:projectId/mapping/auto-detect", async (req, res) => {
+    try {
+      const { headers } = req.body;
+      const { autoDetectMapping } = await import('./mappingAutoDetector');
+      const result = autoDetectMapping(headers);
+      res.json(result);
+    } catch (error) {
+      console.error('Error auto-detecting mapping:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  // Validate mapping endpoint
+  app.post("/api/mapping/validate", async (req, res) => {
+    try {
+      const { columnToFieldMap, sourceType } = req.body;
+      const { validateMapping } = await import('./mappingAutoDetector');
+      const result = validateMapping(columnToFieldMap, sourceType);
+      res.json(result);
+    } catch (error) {
+      console.error('Error validating mapping:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
   // CSV Export endpoint
   app.get("/api/projects/:projectId/export/csv", async (req, res) => {
     try {
