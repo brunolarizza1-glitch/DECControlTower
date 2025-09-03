@@ -110,13 +110,19 @@ export function useAuth() {
       });
       
       console.log('Google OAuth response:', { data, error });
+      console.log('OAuth URL generated:', data?.url);
       
       if (error) {
         console.error('Google OAuth error:', error);
         return { error };
       }
       
-      // The redirect should happen automatically
+      // Force redirect to the OAuth URL if it exists
+      if (data?.url) {
+        console.log('Manually redirecting to OAuth URL...');
+        window.location.href = data.url;
+      }
+      
       return { error: null };
     } catch (err) {
       console.error('Google sign-in failed:', err);
