@@ -58,8 +58,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   app.get('/auth/logout', (req, res) => {
-    req.logout(() => {
-      res.redirect('/');
+    req.logout((err) => {
+      if (err) {
+        console.error('Logout error:', err);
+      }
+      // Clear the session
+      req.session.destroy((err) => {
+        if (err) {
+          console.error('Session destroy error:', err);
+        }
+        // Clear the cookie
+        res.clearCookie('connect.sid');
+        res.redirect('/');
+      });
     });
   });
 

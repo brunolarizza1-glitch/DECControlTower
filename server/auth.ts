@@ -10,20 +10,26 @@ declare global {
   }
 }
 
-// Simple authentication middleware (hardcoded for now)
+// Authentication middleware using Passport sessions
 export async function authenticateUser(req: Request, res: Response, next: NextFunction) {
   try {
-    // For now, just use the seeded user with username 'johndoe'
-    const user = await storage.getUserByUsername('johndoe');
-    
-    if (!user) {
-      // Fallback to anonymous user if no user found
-      req.user = { id: 'anonymous', role: 'coordinator', name: 'Anonymous User' };
+    // Check if user is authenticated via Passport session
+    if (req.isAuthenticated && req.isAuthenticated()) {
+      // User is logged in via session, use the session user
+      next();
     } else {
-      req.user = user;
+      // No session found, fall back to seeded user for development
+      const user = await storage.getUserByUsername('johndoe');
+      
+      if (!user) {
+        // Fallback to anonymous user if no user found
+        req.user = { id: 'anonymous', role: 'coordinator', name: 'Anonymous User' };
+      } else {
+        req.user = user;
+      }
+      
+      next();
     }
-    
-    next();
   } catch (error) {
     console.error('Auth error:', error);
     req.user = { id: 'anonymous', role: 'coordinator', name: 'Anonymous User' };
