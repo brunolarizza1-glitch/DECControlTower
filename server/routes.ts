@@ -384,9 +384,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         scenes: createdScenes,
         errors
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('AI parsing error:', error);
-      res.status(500).json({ error: 'Failed to parse PDF: ' + (error instanceof Error ? error.message : 'Unknown error') });
+      
+      // Check for specific OpenAI quota/billing errors
+      if (error.message?.includes('quota') || error.message?.includes('billing') || error.status === 429) {
+        res.status(429).json({ 
+          error: "OpenAI API quota exceeded", 
+          message: "Please top up your OpenAI API credits to continue using AI-powered PDF parsing. Check your billing at https://platform.openai.com/account/billing",
+          details: error.message
+        });
+      } else {
+        res.status(500).json({ 
+          error: "Failed to parse PDF with AI", 
+          details: error instanceof Error ? error.message : 'Unknown error' 
+        });
+      }
     }
   });
   

@@ -51,7 +51,19 @@ export function SimplePDFImport({ projectId, projectName, onSuccess }: SimplePDF
       });
 
       if (!response.ok) {
-        throw new Error('AI parsing failed');
+        const errorData = await response.json().catch(() => ({ error: 'AI parsing failed' }));
+        
+        // Handle quota exceeded specifically
+        if (response.status === 429) {
+          toast({
+            title: "OpenAI API Quota Exceeded",
+            description: errorData.message || "Please top up your OpenAI API credits to continue using AI-powered PDF parsing.",
+            variant: "destructive"
+          });
+          return;
+        }
+        
+        throw new Error(errorData.error || 'AI parsing failed');
       }
 
       const result = await response.json();
