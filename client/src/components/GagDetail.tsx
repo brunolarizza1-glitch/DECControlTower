@@ -102,6 +102,9 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
     { id: '3', type: 'image', name: 'setup_ref.png', timestamp: '2024-12-17T09:45:00Z', uploader: 'Mike Johnson' }
   ]);
 
+  // Get next incomplete task for prominent display
+  const nextTask = tasks.find(task => !task.completed);
+
   const toggleGate = (gateId: string) => {
     setChecklistGates(prev => ({
       ...prev,
@@ -151,7 +154,8 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl max-h-[95vh] overflow-y-auto">
-        {/* Header */}
+        
+        {/* Zone 1: Header */}
         <DialogHeader className="pb-4 border-b">
           <DialogTitle className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -174,42 +178,20 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-          {/* Left Column */}
-          <div className="lg:col-span-2 space-y-6">
-            
-            {/* Blocker Field (appears when status is red) */}
-            {gag.status === 'red' && (
-              <Card className="border-red-200 bg-red-50">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-red-800 flex items-center">
-                    <AlertTriangle className="w-5 h-5 mr-2" />
-                    Blocker Details
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Textarea
-                    placeholder="Describe what's blocking progress..."
-                    value={blocker}
-                    onChange={(e) => setBlocker(e.target.value)}
-                    className="border-red-200 focus:border-red-400"
-                    data-testid="textarea-blocker"
-                  />
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Checklist Gates */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <CheckSquare className="w-5 h-5 mr-2" />
-                  Checklist Gates
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+        <div className="space-y-6 mt-6">
+          
+          {/* Zone 2: Checklist Gates */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <CheckSquare className="w-5 h-5 mr-2" />
+                Checklist Gates
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 {CHECKLIST_GATES.map((gate) => (
-                  <div key={gate.id} className="flex items-center space-x-3">
+                  <div key={gate.id} className="flex items-center space-x-3 p-3 border rounded-lg">
                     <Checkbox
                       id={gate.id}
                       checked={checklistGates[gate.id as keyof typeof checklistGates]}
@@ -224,10 +206,59 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
                     </div>
                   </div>
                 ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Zone 3: Next Task Card (Single Prominent Button) */}
+          {nextTask && (
+            <Card className="border-primary/20 bg-primary/5">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-primary">Next Task</h3>
+                    <p className="text-muted-foreground mb-2">{nextTask.title}</p>
+                    <div className="flex items-center text-sm text-muted-foreground">
+                      <User className="w-3 h-3 mr-1" />
+                      {nextTask.assignee}
+                    </div>
+                  </div>
+                  <Button 
+                    size="lg" 
+                    onClick={() => toggleTask(nextTask.id)}
+                    className="h-14 px-8"
+                    data-testid="button-complete-next-task"
+                  >
+                    <Check className="w-5 h-5 mr-2" />
+                    Mark Complete
+                  </Button>
+                </div>
               </CardContent>
             </Card>
+          )}
 
-            {/* Tasks */}
+          {/* Blocker Field (appears when status is red) */}
+          {gag.status === 'red' && (
+            <Card className="border-red-200 bg-red-50">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-red-800 flex items-center">
+                  <AlertTriangle className="w-5 h-5 mr-2" />
+                  Blocker Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  placeholder="Describe what's blocking progress..."
+                  value={blocker}
+                  onChange={(e) => setBlocker(e.target.value)}
+                  className="border-red-200 focus:border-red-400"
+                  data-testid="textarea-blocker"
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Zone 4: Tasks List */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
@@ -277,86 +308,8 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
               </CardContent>
             </Card>
 
-            {/* Decision Log */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span className="flex items-center">
-                    <FileText className="w-5 h-5 mr-2" />
-                    Decision Log
-                  </span>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => setShowDecisionForm(!showDecisionForm)}
-                    data-testid="button-add-decision"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Decision
-                  </Button>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {showDecisionForm && (
-                  <div className="p-4 bg-muted/20 rounded-lg border-2 border-dashed">
-                    <Textarea 
-                      placeholder="Record an important decision or ruling about this gag..."
-                      value={decisionText}
-                      onChange={(e) => setDecisionText(e.target.value)}
-                      className="min-h-[80px] mb-3"
-                      data-testid="textarea-decision"
-                    />
-                    <div className="flex justify-end space-x-2">
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={() => {setShowDecisionForm(false); setDecisionText('');}}
-                      >
-                        Cancel
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        onClick={addDecision}
-                        disabled={!decisionText.trim()}
-                        data-testid="button-save-decision"
-                      >
-                        Save Decision
-                      </Button>
-                    </div>
-                  </div>
-                )}
-                
-                <div className="space-y-3 max-h-48 overflow-y-auto">
-                  {decisions.map((decision) => (
-                    <div 
-                      key={decision.id} 
-                      className="p-3 bg-primary/5 border-l-4 border-l-primary rounded-lg"
-                      data-testid={`decision-${decision.id}`}
-                    >
-                      <div className="flex items-start justify-between mb-2">
-                        <div className="flex items-center space-x-2">
-                          <Pin className="w-4 h-4 text-primary" />
-                          <span className="text-sm font-medium">{decision.author}</span>
-                        </div>
-                        <div className="flex items-center text-xs text-muted-foreground">
-                          <Clock className="w-3 h-3 mr-1" />
-                          {format(decision.timestamp, 'MMM d, h:mm a')}
-                        </div>
-                      </div>
-                      <p className="text-sm leading-relaxed">{decision.text}</p>
-                    </div>
-                  ))}
-                  {decisions.length === 0 && (
-                    <div className="text-center text-muted-foreground py-6">
-                      <FileText className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm">No decisions logged yet</p>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Thread */}
+          {/* Zone 5: Thread & Pinned */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
@@ -364,10 +317,6 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
                     <MessageSquare className="w-5 h-5 mr-2" />
                     Thread
                   </span>
-                  <Button variant="outline" size="sm" data-testid="button-pin-note">
-                    <Pin className="w-4 h-4 mr-2" />
-                    Pin Note
-                  </Button>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -404,77 +353,148 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
                 </div>
               </CardContent>
             </Card>
-          </div>
 
-          {/* Right Column */}
-          <div className="space-y-6">
-            
-            {/* Media Grid */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
                   <span className="flex items-center">
-                    <Camera className="w-5 h-5 mr-2" />
-                    Media
+                    <Pin className="w-5 h-5 mr-2" />
+                    Pinned & Decisions
                   </span>
-                  <Button variant="outline" size="sm" data-testid="button-upload-media">
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setShowDecisionForm(!showDecisionForm)}
+                    data-testid="button-add-decision"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add
                   </Button>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-3">
-                  {mediaFiles.map((file) => (
-                    <div key={file.id} className="relative group">
-                      <div className="aspect-square bg-muted rounded-lg flex items-center justify-center border-2 border-dashed">
-                        {file.type === 'video' ? (
-                          <Play className="w-8 h-8 text-muted-foreground" />
-                        ) : (
-                          <ImageIcon className="w-8 h-8 text-muted-foreground" />
-                        )}
-                      </div>
-                      <div className="mt-2">
-                        <p className="text-xs font-medium truncate">{file.name}</p>
-                        <p className="text-xs text-muted-foreground">{file.uploader}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {format(new Date(file.timestamp), "MMM d, HH:mm")}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                  
-                  {/* Upload placeholder */}
-                  <div className="aspect-square bg-muted/50 rounded-lg flex items-center justify-center border-2 border-dashed cursor-pointer hover:bg-muted/70 transition-colors"
-                       data-testid="div-upload-placeholder">
-                    <div className="text-center">
-                      <Upload className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-xs text-muted-foreground">Click to upload</p>
+              <CardContent className="space-y-3">
+                {showDecisionForm && (
+                  <div className="p-4 bg-muted/20 rounded-lg border-2 border-dashed">
+                    <Textarea 
+                      placeholder="Record an important decision or ruling about this gag..."
+                      value={decisionText}
+                      onChange={(e) => setDecisionText(e.target.value)}
+                      className="min-h-[80px] mb-3"
+                      data-testid="textarea-decision"
+                    />
+                    <div className="flex justify-end space-x-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => {setShowDecisionForm(false); setDecisionText('');}}
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        onClick={addDecision}
+                        disabled={!decisionText.trim()}
+                        data-testid="button-save-decision"
+                      >
+                        Save
+                      </Button>
                     </div>
                   </div>
+                )}
+                
+                <div className="space-y-3 max-h-48 overflow-y-auto">
+                  {decisions.map((decision) => (
+                    <div 
+                      key={decision.id} 
+                      className="p-3 bg-primary/5 border-l-4 border-l-primary rounded-lg"
+                      data-testid={`decision-${decision.id}`}
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center space-x-2">
+                          <Pin className="w-4 h-4 text-primary" />
+                          <span className="text-sm font-medium">{decision.author}</span>
+                        </div>
+                        <div className="flex items-center text-xs text-muted-foreground">
+                          <Clock className="w-3 h-3 mr-1" />
+                          {format(decision.timestamp, 'MMM d, h:mm a')}
+                        </div>
+                      </div>
+                      <p className="text-sm leading-relaxed">{decision.text}</p>
+                    </div>
+                  ))}
+                  {decisions.length === 0 && (
+                    <div className="text-center text-muted-foreground py-6">
+                      <Pin className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">No pinned items yet</p>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
+          </div>
 
-            {/* Pack List */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Package className="w-5 h-5 mr-2" />
-                  Pack List
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+          {/* Zone 6: Media Grid */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between">
+                <span className="flex items-center">
+                  <Camera className="w-5 h-5 mr-2" />
+                  Media Gallery
+                </span>
+                <Button variant="outline" size="sm" data-testid="button-upload-media">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload
+                </Button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {mediaFiles.map((file) => (
+                  <div key={file.id} className="relative group">
+                    <div className="aspect-square bg-muted rounded-lg flex items-center justify-center border-2 border-dashed hover:border-primary/50 transition-colors">
+                      {file.type === 'video' ? (
+                        <Play className="w-8 h-8 text-muted-foreground" />
+                      ) : (
+                        <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div className="mt-2">
+                      <p className="text-xs font-medium truncate">{file.name}</p>
+                      <p className="text-xs text-muted-foreground">{file.uploader}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {format(new Date(file.timestamp), "MMM d, HH:mm")}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+                
+                {/* Upload placeholder */}
+                <div className="aspect-square bg-muted/50 rounded-lg flex items-center justify-center border-2 border-dashed cursor-pointer hover:bg-muted/70 transition-colors"
+                     data-testid="div-upload-placeholder">
+                  <div className="text-center">
+                    <Upload className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-xs text-muted-foreground">Upload</p>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Pack List */}
+              <div className="mt-6 pt-6 border-t">
+                <div className="flex items-center mb-3">
+                  <Package className="w-4 h-4 mr-2" />
+                  <span className="font-medium text-sm">Pack List</span>
+                </div>
                 <Textarea
                   placeholder="List all items needed on set..."
                   value={packList}
                   onChange={(e) => setPackList(e.target.value)}
-                  rows={8}
+                  rows={6}
+                  className="text-sm"
                   data-testid="textarea-pack-list"
                 />
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </DialogContent>
     </Dialog>
