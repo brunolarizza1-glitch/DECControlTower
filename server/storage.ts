@@ -13,7 +13,9 @@ import {
   type FieldMapping, type InsertFieldMapping,
   type ScheduleChange, type InsertScheduleChange,
   type CanonicalScene, type InsertCanonicalScene,
-  type MappingProfile, type InsertMappingProfile
+  type MappingProfile, type InsertMappingProfile,
+  type ProjectMember, type InsertProjectMember,
+  type TeamInvitation, type InsertTeamInvitation
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -100,6 +102,20 @@ export interface IStorage {
   createMappingProfile(profile: InsertMappingProfile): Promise<MappingProfile>;
   updateMappingProfile(id: string, updates: Partial<MappingProfile>): Promise<MappingProfile | undefined>;
   setDefaultMappingProfile(projectId: string, sourceType: string, profileId: string): Promise<void>;
+
+  // Team Management
+  getProjectMembers(projectId: string): Promise<ProjectMember[]>;
+  getProjectMember(projectId: string, userId: string): Promise<ProjectMember | undefined>;
+  addProjectMember(member: InsertProjectMember): Promise<ProjectMember>;
+  updateProjectMember(id: string, updates: Partial<ProjectMember>): Promise<ProjectMember | undefined>;
+  removeProjectMember(projectId: string, userId: string): Promise<void>;
+  
+  // Team Invitations
+  createTeamInvitation(invitation: InsertTeamInvitation): Promise<TeamInvitation>;
+  getTeamInvitation(token: string): Promise<TeamInvitation | undefined>;
+  getProjectInvitations(projectId: string): Promise<TeamInvitation[]>;
+  updateInvitationStatus(token: string, status: string, acceptedAt?: Date): Promise<TeamInvitation | undefined>;
+  deleteInvitation(id: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {

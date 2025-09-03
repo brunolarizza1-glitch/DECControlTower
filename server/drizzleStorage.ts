@@ -1,7 +1,7 @@
 import { eq, and, desc, asc } from 'drizzle-orm';
 import { db } from './database';
 import {
-  users, projects, scenes, gags, tasks, threads, media, importVersions, changes, scriptVersions, parsedScenes, fieldMappings, scheduleChanges, canonicalScenes, mappingProfiles,
+  users, projects, scenes, gags, tasks, threads, media, importVersions, changes, scriptVersions, parsedScenes, fieldMappings, scheduleChanges, canonicalScenes, mappingProfiles, projectMembers, teamInvitations,
   type User, type InsertUser,
   type Project, type InsertProject,
   type Scene, type InsertScene,
@@ -16,7 +16,9 @@ import {
   type FieldMapping, type InsertFieldMapping,
   type ScheduleChange, type InsertScheduleChange,
   type CanonicalScene, type InsertCanonicalScene,
-  type MappingProfile, type InsertMappingProfile
+  type MappingProfile, type InsertMappingProfile,
+  type ProjectMember, type InsertProjectMember,
+  type TeamInvitation, type InsertTeamInvitation
 } from '@shared/schema';
 import { IStorage } from './storage';
 
@@ -345,5 +347,63 @@ export class DrizzleStorage implements IStorage {
     await db.update(mappingProfiles)
       .set({ isDefault: true })
       .where(eq(mappingProfiles.id, profileId));
+  }
+
+  // Team Management methods
+  async getProjectMembers(projectId: string): Promise<ProjectMember[]> {
+    return await db.select().from(projectMembers).where(eq(projectMembers.projectId, projectId));
+  }
+
+  async getProjectMember(projectId: string, userId: string): Promise<ProjectMember | undefined> {
+    const result = await db.select().from(projectMembers)
+      .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId)))
+      .limit(1);
+    return result[0];
+  }
+
+  async addProjectMember(member: InsertProjectMember): Promise<ProjectMember> {
+    const result = await db.insert(projectMembers).values(member).returning();
+    return result[0];
+  }
+
+  async updateProjectMember(id: string, updates: Partial<ProjectMember>): Promise<ProjectMember | undefined> {
+    const result = await db.update(projectMembers).set(updates).where(eq(projectMembers.id, id)).returning();
+    return result[0];
+  }
+
+  async removeProjectMember(projectId: string, userId: string): Promise<void> {
+    await db.delete(projectMembers)
+      .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId)));
+  }
+
+  // Team Invitations methods
+  async createTeamInvitation(invitation: InsertTeamInvitation): Promise<TeamInvitation> {
+    const result = await db.insert(teamInvitations).values(invitation).returning();
+    return result[0];
+  }
+
+  async getTeamInvitation(token: string): Promise<TeamInvitation | undefined> {
+    const result = await db.select().from(teamInvitations).where(eq(teamInvitations.token, token)).limit(1);
+    return result[0];
+  }
+
+  async getProjectInvitations(projectId: string): Promise<TeamInvitation[]> {
+    return await db.select().from(teamInvitations).where(eq(teamInvitations.projectId, projectId));
+  }
+
+  async updateInvitationStatus(token: string, status: string, acceptedAt?: Date): Promise<TeamInvitation | undefined> {
+    const updates: any = { status };
+    if (acceptedAt) {
+      updates.acceptedAt = acceptedAt;
+    }
+    const result = await db.update(teamInvitations)
+      .set(updates)
+      .where(eq(teamInvitations.token, token))
+      .returning();
+    return result[0];
+  }
+
+  async deleteInvitation(id: string): Promise<void> {
+    await db.delete(teamInvitations).where(eq(teamInvitations.id, id));
   }
 }

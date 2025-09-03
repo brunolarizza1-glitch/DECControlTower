@@ -966,6 +966,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Team Management Routes
+  
+  // Get project members
+  app.get("/api/projects/:projectId/members", authenticateUserWithSupabase, async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const members = await storage.getProjectMembers(projectId);
+      res.json(members);
+    } catch (error) {
+      console.error("Error fetching project members:", error);
+      res.status(500).json({ error: "Failed to fetch project members" });
+    }
+  });
+
+  // Invite team member
+  app.post("/api/projects/:projectId/invite", authenticateUserWithSupabase, async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { email, role, permissions = [] } = req.body;
+      const user = req.user as any;
+
+      if (!email || !role) {
+        return res.status(400).json({ error: "Email and role are required" });
+      }
+
+      // Generate invitation token
+      const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiration
+
+      const invitation = await storage.createTeamInvitation({
+        projectId,
+        email,
+        role,
+        permissions,
+        invitedBy: user.id,
+        token,
+        expiresAt
+      });
+
+      res.json({ 
+        invitation,
+        invitationLink: `${req.protocol}://${req.get('host')}/invite/${token}`
+      });
+    } catch (error) {
+      console.error("Error creating invitation:", error);
+      res.status(500).json({ error: "Failed to create invitation" });
+    }
+  });
+
+  // Accept invitation
+  app.post("/api/invitations/:token/accept", authenticateUserWithSupabase, async (req, res) => {
+    try {
+      const { token } = req.params;
+      const user = req.user as any;
+
+      const invitation = await storage.getTeamInvitation(token);
+      if (!invitation || invitation.status !== 'pending' || new Date() > invitation.expiresAt) {
+        return res.status(400).json({ error: "Invalid or expired invitation" });
+      }
+
+      // Add user to project
+      await storage.addProjectMember({
+        projectId: invitation.projectId,
+        userId: user.id,
+        role: invitation.role,
+        permissions: invitation.permissions || [],
+        invitedBy: invitation.invitedBy
+      });
+
+      // Update invitation status
+      await storage.updateInvitationStatus(token, 'accepted', new Date());
+
+      res.json({ message: "Invitation accepted successfully" });
+    } catch (error) {
+      console.error("Error accepting invitation:", error);
+      res.status(500).json({ error: "Failed to accept invitation" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

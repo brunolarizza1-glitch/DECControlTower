@@ -138,6 +138,32 @@ export const parsedScenes = pgTable("parsed_scenes", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Team Management Tables
+export const projectMembers = pgTable("project_members", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  userId: varchar("user_id").notNull(),
+  role: text("role").notNull(), // 'coordinator', 'shop_key', 'rigging_key', 'on_set_key'
+  permissions: json("permissions").default("[]"), // array of permission strings
+  invitedBy: varchar("invited_by").notNull(),
+  joinedAt: timestamp("joined_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const teamInvitations = pgTable("team_invitations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  email: text("email").notNull(),
+  role: text("role").notNull(), // 'coordinator', 'shop_key', 'rigging_key', 'on_set_key'
+  permissions: json("permissions").default("[]"), // array of permission strings
+  invitedBy: varchar("invited_by").notNull(),
+  token: varchar("token").notNull().unique(), // invitation token
+  status: text("status").default("pending"), // pending, accepted, expired
+  expiresAt: timestamp("expires_at").notNull(),
+  acceptedAt: timestamp("accepted_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -194,6 +220,17 @@ export const insertParsedSceneSchema = createInsertSchema(parsedScenes).omit({
   createdAt: true,
 });
 
+export const insertProjectMemberSchema = createInsertSchema(projectMembers).omit({
+  id: true,
+  createdAt: true,
+  joinedAt: true,
+});
+
+export const insertTeamInvitationSchema = createInsertSchema(teamInvitations).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -227,6 +264,12 @@ export type InsertScriptVersion = z.infer<typeof insertScriptVersionSchema>;
 
 export type ParsedScene = typeof parsedScenes.$inferSelect;
 export type InsertParsedScene = z.infer<typeof insertParsedSceneSchema>;
+
+export type ProjectMember = typeof projectMembers.$inferSelect;
+export type InsertProjectMember = z.infer<typeof insertProjectMemberSchema>;
+
+export type TeamInvitation = typeof teamInvitations.$inferSelect;
+export type InsertTeamInvitation = z.infer<typeof insertTeamInvitationSchema>;
 
 // Field Mappings table
 export const fieldMappings = pgTable('field_mappings', {

@@ -13,6 +13,7 @@ import Diffs from "@/pages/Diffs";
 import Inspector from "@/pages/Inspector";
 import Import from "@/pages/Import";
 import Settings from "@/pages/Settings";
+import TeamManagement from "@/pages/TeamManagement";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/not-found";
 
@@ -45,6 +46,7 @@ function Router() {
         <Route path="/inspector" component={Inspector} />
         <Route path="/import" component={Import} />
         <Route path="/settings" component={Settings} />
+        <Route path="/team" component={TeamManagement} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
