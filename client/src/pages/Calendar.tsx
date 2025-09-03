@@ -136,11 +136,7 @@ export default function Calendar() {
     }
     
     if (statusFilter !== "all") {
-      if (statusFilter === "blocked") {
-        filteredGags = filteredGags.filter(gag => gag.status === "red" || gag.status === "blocked");
-      } else {
-        filteredGags = filteredGags.filter(gag => gag.status === statusFilter);
-      }
+      filteredGags = filteredGags.filter(gag => gag.status === statusFilter);
     }
     
     if (unitFilter !== "all") {
@@ -153,9 +149,9 @@ export default function Calendar() {
   };
   
   const getTasksByRole = (role: string) => {
-    if (!allTasks) return [];
+    if (!allTasks || !Array.isArray(allTasks)) return [];
     return allTasks.filter((task: any) => {
-      if (statusFilter === "blocked" && task.status !== "red" && task.status !== "blocked") {
+      if (statusFilter === "blocked" && task.status !== "blocked") {
         return false;
       }
       return task.ownerLane?.includes(role) || task.assignee?.toLowerCase().includes(role);
@@ -359,7 +355,7 @@ export default function Calendar() {
                             </div>
                             <div className="flex items-center mt-1">
                               <TrafficLight status={gag.status as StatusType} size="sm" className="mr-2" />
-                              <Badge variant={gag.status === 'red' ? 'destructive' : gag.status === 'amber' ? 'secondary' : 'default'} className="text-xs">
+                              <Badge variant="outline" className="text-xs">
                                 {gag.ownerLane?.replace('_', ' ') || 'Unassigned'}
                               </Badge>
                             </div>
