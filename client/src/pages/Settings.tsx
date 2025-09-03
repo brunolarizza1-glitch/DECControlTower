@@ -80,6 +80,13 @@ export default function Settings() {
 
       if (error) throw error;
 
+      // Force a refresh of the auth state to pick up the new name
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        // This will trigger the useAuth hook to re-evaluate the user data
+        window.location.reload(); // Simple way to refresh the user data
+      }
+
       toast({
         title: "Profile updated",
         description: "Your profile has been updated successfully.",

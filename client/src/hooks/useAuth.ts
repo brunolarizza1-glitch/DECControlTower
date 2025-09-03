@@ -18,12 +18,23 @@ export function useAuth() {
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
+        // Try multiple sources for the user's name
+        const googleIdentity = session.user.identities?.find(id => id.provider === 'google');
+        const userName = session.user.user_metadata?.full_name || 
+                        session.user.user_metadata?.name || 
+                        googleIdentity?.identity_data?.full_name ||
+                        googleIdentity?.identity_data?.name ||
+                        session.user.identities?.[0]?.identity_data?.full_name ||
+                        session.user.identities?.[0]?.identity_data?.name ||
+                        session.user.email?.split('@')[0] || 'Unknown';
+        
         setUser({
           id: session.user.id,
-          name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Unknown',
+          name: userName,
           email: session.user.email || '',
           role: 'coordinator', // Default role
-          avatar: session.user.user_metadata?.avatar_url
+          avatar: session.user.user_metadata?.avatar_url || 
+                 session.user.identities?.[0]?.identity_data?.avatar_url
         });
       }
       setLoading(false);
@@ -33,12 +44,23 @@ export function useAuth() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (session?.user) {
+          // Try multiple sources for the user's name
+          const googleIdentity = session.user.identities?.find(id => id.provider === 'google');
+          const userName = session.user.user_metadata?.full_name || 
+                          session.user.user_metadata?.name || 
+                          googleIdentity?.identity_data?.full_name ||
+                          googleIdentity?.identity_data?.name ||
+                          session.user.identities?.[0]?.identity_data?.full_name ||
+                          session.user.identities?.[0]?.identity_data?.name ||
+                          session.user.email?.split('@')[0] || 'Unknown';
+          
           setUser({
             id: session.user.id,
-            name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Unknown',
+            name: userName,
             email: session.user.email || '',
             role: 'coordinator', // Default role
-            avatar: session.user.user_metadata?.avatar_url
+            avatar: session.user.user_metadata?.avatar_url || 
+                   session.user.identities?.[0]?.identity_data?.avatar_url
           });
         } else {
           setUser(null);
