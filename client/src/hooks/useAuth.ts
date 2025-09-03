@@ -8,23 +8,18 @@ export function useAuth() {
   useEffect(() => {
     // Get current user from localStorage
     const currentUser = getCurrentUser();
-    console.log('Auth hook: loaded user from storage:', currentUser);
     setUser(currentUser);
     setLoading(false);
   }, []);
 
   const signIn = async (email: string, password: string) => {
     try {
-      console.log('Auth hook: attempting sign in with:', email);
       const result = await authSignIn(email, password);
-      console.log('Auth hook: sign in result:', result);
       if (result.user) {
-        console.log('Auth hook: setting user state:', result.user);
         setUser(result.user);
       }
       return result;
     } catch (error) {
-      console.error('Auth hook: sign in error:', error);
       return { error: error as Error };
     }
   };

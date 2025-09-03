@@ -7,7 +7,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuth } from '@/hooks/useAuth';
-import { Film, Loader2 } from 'lucide-react';
+import { Loader2, Settings, Zap } from 'lucide-react';
+import decLogo from "@assets/DEC NO BG_1756915140270.png";
 
 export default function Login() {
   const { signIn, signUp } = useAuth();
@@ -83,34 +84,61 @@ export default function Login() {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center p-4" 
+         style={{
+           background: 'var(--background)',
+           backgroundImage: `
+             radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.02) 0%, transparent 50%),
+             radial-gradient(circle at 75% 75%, rgba(255, 255, 255, 0.03) 0%, transparent 50%),
+             radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.01) 0%, transparent 50%)
+           `
+         }}>
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-600 rounded-full mb-4">
-            <Film className="w-8 h-8 text-white" />
+        {/* Logo Section */}
+        <div className="text-center mb-12">
+          <div className="flex flex-col items-center space-y-6">
+            <img 
+              src={decLogo} 
+              alt="Dynamic Effects Collective" 
+              className="h-32 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity duration-300"
+            />
+            <div>
+              <h1 className="title text-3xl font-bold mb-2" 
+                  style={{
+                    background: 'var(--metallic-text)',
+                    backgroundClip: 'text',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent'
+                  }}>
+                Control Tower
+              </h1>
+              <p className="text-muted-foreground">SPFX Planning & Coordination</p>
+            </div>
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">DEC Control Tower</h1>
-          <p className="text-purple-200">SPFX Planning & Coordination</p>
         </div>
 
-        <Card className="bg-white/10 backdrop-blur border-white/20">
+        <Card className="glass-card border-card-border">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-2 mb-4">
-              <TabsTrigger value="signin" data-testid="tab-signin">Sign In</TabsTrigger>
-              <TabsTrigger value="signup" data-testid="tab-signup">Sign Up</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 mb-6 bg-card/50">
+              <TabsTrigger value="signin" data-testid="tab-signin" className="data-[state=active]:bg-accent">
+                Sign In
+              </TabsTrigger>
+              <TabsTrigger value="signup" data-testid="tab-signup" className="data-[state=active]:bg-accent">
+                Sign Up
+              </TabsTrigger>
             </TabsList>
 
             {error && (
-              <Alert className="mb-4 bg-red-500/20 border-red-500/50">
-                <AlertDescription className="text-red-200" data-testid="error-message">
+              <Alert className="mb-6 bg-destructive/10 border-destructive/30 backdrop-blur-sm">
+                <AlertDescription className="text-destructive-foreground" data-testid="error-message">
                   {error}
                 </AlertDescription>
               </Alert>
             )}
 
             {success && (
-              <Alert className="mb-4 bg-green-500/20 border-green-500/50">
-                <AlertDescription className="text-green-200" data-testid="success-message">
+              <Alert className="mb-6 bg-success/10 border-success/30 backdrop-blur-sm">
+                <AlertDescription className="text-success" data-testid="success-message">
                   {success}
                 </AlertDescription>
               </Alert>
@@ -118,34 +146,37 @@ export default function Login() {
 
             <TabsContent value="signin">
               <form onSubmit={handleSignIn}>
-                <CardHeader>
-                  <CardTitle className="text-white">Welcome Back</CardTitle>
-                  <CardDescription className="text-purple-200">
+                <CardHeader className="text-center">
+                  <CardTitle className="text-foreground flex items-center justify-center gap-2">
+                    <Settings className="w-5 h-5" />
+                    Welcome Back
+                  </CardTitle>
+                  <CardDescription className="text-muted-foreground">
                     Sign in to access your production dashboard
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6">
                   <div className="space-y-2">
-                    <Label htmlFor="signin-email" className="text-white">Email</Label>
+                    <Label htmlFor="signin-email" className="text-foreground font-medium">Email</Label>
                     <Input
                       id="signin-email"
                       type="email"
                       value={signInForm.email}
                       onChange={(e) => setSignInForm(prev => ({ ...prev, email: e.target.value }))}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-purple-200"
+                      className="bg-input border-input-border text-foreground placeholder:text-muted-foreground focus:border-ring"
                       placeholder="Enter your email"
                       required
                       data-testid="input-signin-email"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signin-password" className="text-white">Password</Label>
+                    <Label htmlFor="signin-password" className="text-foreground font-medium">Password</Label>
                     <Input
                       id="signin-password"
                       type="password"
                       value={signInForm.password}
                       onChange={(e) => setSignInForm(prev => ({ ...prev, password: e.target.value }))}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-purple-200"
+                      className="bg-input border-input-border text-foreground placeholder:text-muted-foreground focus:border-ring"
                       placeholder="Enter your password"
                       required
                       data-testid="input-signin-password"
@@ -155,7 +186,11 @@ export default function Login() {
                 <CardFooter>
                   <Button 
                     type="submit" 
-                    className="w-full bg-purple-600 hover:bg-purple-700" 
+                    className="w-full glass-button font-medium" 
+                    style={{
+                      background: 'var(--primary)',
+                      border: '1px solid var(--card-border)'
+                    }}
                     disabled={loading}
                     data-testid="button-signin"
                   >
@@ -165,7 +200,10 @@ export default function Login() {
                         Signing In...
                       </>
                     ) : (
-                      'Sign In'
+                      <>
+                        <Zap className="w-4 h-4 mr-2" />
+                        Sign In
+                      </>
                     )}
                   </Button>
                 </CardFooter>
@@ -174,88 +212,97 @@ export default function Login() {
 
             <TabsContent value="signup">
               <form onSubmit={handleSignUp}>
-                <CardHeader>
-                  <CardTitle className="text-white">Create Account</CardTitle>
-                  <CardDescription className="text-purple-200">
+                <CardHeader className="text-center">
+                  <CardTitle className="text-foreground flex items-center justify-center gap-2">
+                    <Zap className="w-5 h-5" />
+                    Create Account
+                  </CardTitle>
+                  <CardDescription className="text-muted-foreground">
                     Join your production team
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="signup-name" className="text-white">Full Name</Label>
+                    <Label htmlFor="signup-name" className="text-foreground font-medium">Full Name</Label>
                     <Input
                       id="signup-name"
                       type="text"
                       value={signUpForm.name}
                       onChange={(e) => setSignUpForm(prev => ({ ...prev, name: e.target.value }))}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-purple-200"
+                      className="bg-input border-input-border text-foreground placeholder:text-muted-foreground focus:border-ring"
                       placeholder="Enter your full name"
                       required
                       data-testid="input-signup-name"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email" className="text-white">Email</Label>
+                    <Label htmlFor="signup-email" className="text-foreground font-medium">Email</Label>
                     <Input
                       id="signup-email"
                       type="email"
                       value={signUpForm.email}
                       onChange={(e) => setSignUpForm(prev => ({ ...prev, email: e.target.value }))}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-purple-200"
+                      className="bg-input border-input-border text-foreground placeholder:text-muted-foreground focus:border-ring"
                       placeholder="Enter your email"
                       required
                       data-testid="input-signup-email"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-role" className="text-white">Role</Label>
+                    <Label htmlFor="signup-role" className="text-foreground font-medium">Role</Label>
                     <Select 
                       value={signUpForm.role} 
                       onValueChange={(value) => setSignUpForm(prev => ({ ...prev, role: value as any }))}
                     >
-                      <SelectTrigger className="bg-white/10 border-white/20 text-white" data-testid="select-signup-role">
-                        <SelectValue placeholder="Select your role" className="placeholder:text-purple-200" />
+                      <SelectTrigger className="bg-input border-input-border text-foreground" data-testid="select-signup-role">
+                        <SelectValue placeholder="Select your role" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="glass-card border-card-border">
                         {roleOptions.map((role) => (
-                          <SelectItem key={role.value} value={role.value} data-testid={`option-role-${role.value}`}>
+                          <SelectItem key={role.value} value={role.value} data-testid={`option-role-${role.value}`} className="hover:bg-accent">
                             {role.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password" className="text-white">Password</Label>
-                    <Input
-                      id="signup-password"
-                      type="password"
-                      value={signUpForm.password}
-                      onChange={(e) => setSignUpForm(prev => ({ ...prev, password: e.target.value }))}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-purple-200"
-                      placeholder="Create a password"
-                      required
-                      data-testid="input-signup-password"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-confirm-password" className="text-white">Confirm Password</Label>
-                    <Input
-                      id="signup-confirm-password"
-                      type="password"
-                      value={signUpForm.confirmPassword}
-                      onChange={(e) => setSignUpForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-purple-200"
-                      placeholder="Confirm your password"
-                      required
-                      data-testid="input-signup-confirm-password"
-                    />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-password" className="text-foreground font-medium">Password</Label>
+                      <Input
+                        id="signup-password"
+                        type="password"
+                        value={signUpForm.password}
+                        onChange={(e) => setSignUpForm(prev => ({ ...prev, password: e.target.value }))}
+                        className="bg-input border-input-border text-foreground placeholder:text-muted-foreground focus:border-ring"
+                        placeholder="Create a password"
+                        required
+                        data-testid="input-signup-password"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="signup-confirm-password" className="text-foreground font-medium">Confirm Password</Label>
+                      <Input
+                        id="signup-confirm-password"
+                        type="password"
+                        value={signUpForm.confirmPassword}
+                        onChange={(e) => setSignUpForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                        className="bg-input border-input-border text-foreground placeholder:text-muted-foreground focus:border-ring"
+                        placeholder="Confirm your password"
+                        required
+                        data-testid="input-signup-confirm-password"
+                      />
+                    </div>
                   </div>
                 </CardContent>
                 <CardFooter>
                   <Button 
                     type="submit" 
-                    className="w-full bg-purple-600 hover:bg-purple-700" 
+                    className="w-full glass-button font-medium" 
+                    style={{
+                      background: 'var(--primary)',
+                      border: '1px solid var(--card-border)'
+                    }}
                     disabled={loading}
                     data-testid="button-signup"
                   >
@@ -265,7 +312,10 @@ export default function Login() {
                         Creating Account...
                       </>
                     ) : (
-                      'Create Account'
+                      <>
+                        <Zap className="w-4 h-4 mr-2" />
+                        Create Account
+                      </>
                     )}
                   </Button>
                 </CardFooter>
@@ -273,6 +323,21 @@ export default function Login() {
             </TabsContent>
           </Tabs>
         </Card>
+
+        {/* Development Sign Out Button - Remove in production */}
+        <div className="text-center mt-6">
+          <Button
+            variant="ghost" 
+            size="sm"
+            onClick={() => {
+              localStorage.clear();
+              window.location.reload();
+            }}
+            className="text-muted-foreground hover:text-foreground text-xs"
+          >
+            Clear All Data & Sign Out
+          </Button>
+        </div>
       </div>
     </div>
   );

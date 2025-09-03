@@ -20,10 +20,7 @@ import NotFound from "@/pages/not-found";
 function Router() {
   const { user, loading } = useAuth();
 
-  console.log('Router: loading=', loading, 'user=', user);
-
   if (loading) {
-    console.log('Router: showing loading screen');
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -35,11 +32,8 @@ function Router() {
   }
 
   if (!user) {
-    console.log('Router: no user, showing login');
     return <Login />;
   }
-
-  console.log('Router: user authenticated, showing app');
 
   return (
     <Layout>
