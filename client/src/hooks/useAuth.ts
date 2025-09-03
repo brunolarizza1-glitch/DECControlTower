@@ -38,6 +38,9 @@ export function useAuth() {
         });
       }
       setLoading(false);
+    }).catch((error) => {
+      console.error('Error getting initial session:', error);
+      setLoading(false);
     });
 
     // Listen for auth changes
@@ -118,21 +121,21 @@ export function useAuth() {
 
   const signOut = async () => {
     try {
+      // Always clear user state first
+      setUser(null);
+      localStorage.removeItem('selectedProjectId');
+      
+      // Then attempt Supabase signOut
       const { error } = await supabase.auth.signOut();
       if (error) {
         console.error('Supabase signOut error:', error);
+        // Don't throw the error, just log it since we already cleared local state
       }
-      // Clear user state regardless of Supabase result
-      setUser(null);
-      // Clear any stored session data
-      localStorage.removeItem('selectedProjectId');
-      return { error };
+      return { error: null }; // Always return success since local state is cleared
     } catch (err) {
       console.error('SignOut failed:', err);
-      // Still clear user state even if signOut fails
-      setUser(null);
-      localStorage.removeItem('selectedProjectId');
-      return { error: err };
+      // Local state is already cleared, so this is still considered successful
+      return { error: null };
     }
   };
 

@@ -1,0 +1,119 @@
+_app-c0421ca92514b21d.js:38 onClick is deprecated, please use onPress
+(anonymous) @ _app-c0421ca92514b21d.js:38
+onClick @ _app-c0421ca92514b21d.js:40
+(anonymous) @ _app-c0421ca92514b21d.js:14
+eB @ framework-f427c93f13026c06.js:1
+eH @ framework-f427c93f13026c06.js:1
+(anonymous) @ framework-f427c93f13026c06.js:1
+re @ framework-f427c93f13026c06.js:1
+rt @ framework-f427c93f13026c06.js:1
+(anonymous) @ framework-f427c93f13026c06.js:1
+uT @ framework-f427c93f13026c06.js:1
+eM @ framework-f427c93f13026c06.js:1
+ru @ framework-f427c93f13026c06.js:1
+tB @ framework-f427c93f13026c06.js:1
+tD @ framework-f427c93f13026c06.js:1
+n @ _app-c0421ca92514b21d.js:38Understand this warning
+VM152 eruda.js:2  POST https://nuopoxvogyejbnpsmoxo.supabase.co/auth/v1/logout?scope=global net::ERR_CONNECTION_CLOSED
+window.fetch @ VM152 eruda.js:2
+apply @ VM158 injected.js:253
+(anonymous) @ VM212 @supabase_supabase-js.js:4656
+_handleRequest2 @ VM212 @supabase_supabase-js.js:4937
+_request @ VM212 @supabase_supabase-js.js:4927
+signOut @ VM212 @supabase_supabase-js.js:5041
+(anonymous) @ VM212 @supabase_supabase-js.js:6645
+_useSession @ VM212 @supabase_supabase-js.js:6263
+await in _useSession
+_signOut @ VM212 @supabase_supabase-js.js:6637
+(anonymous) @ VM212 @supabase_supabase-js.js:6633
+(anonymous) @ VM212 @supabase_supabase-js.js:6230
+(anonymous) @ VM212 @supabase_supabase-js.js:5347Understand this error
+VM152 eruda.js:2 TypeError: Failed to fetch
+    at window.fetch (VM152 eruda.js:2:218642)
+    at Object.apply (VM158 injected.js:253:39)
+    at VM212 @supabase_supabase-js.js:4656:23
+    at _handleRequest2 (VM212 @supabase_supabase-js.js:4937:20)
+    at _request (VM212 @supabase_supabase-js.js:4927:22)
+    at GoTrueAdminApi.signOut (VM212 @supabase_supabase-js.js:5041:13)
+    at VM212 @supabase_supabase-js.js:6645:44
+    at SupabaseAuthClient._useSession (VM212 @supabase_supabase-js.js:6263:20)
+    at async SupabaseAuthClient._signOut (VM212 @supabase_supabase-js.js:6637:12)
+    at async VM212 @supabase_supabase-js.js:6633:14
+Mt.forEach.n.<computed> @ VM152 eruda.js:2
+_handleRequest2 @ VM212 @supabase_supabase-js.js:4939
+await in _handleRequest2
+_request @ VM212 @supabase_supabase-js.js:4927
+signOut @ VM212 @supabase_supabase-js.js:5041
+(anonymous) @ VM212 @supabase_supabase-js.js:6645
+_useSession @ VM212 @supabase_supabase-js.js:6263
+await in _useSession
+_signOut @ VM212 @supabase_supabase-js.js:6637
+(anonymous) @ VM212 @supabase_supabase-js.js:6633
+(anonymous) @ VM212 @supabase_supabase-js.js:6230
+(anonymous) @ VM212 @supabase_supabase-js.js:5347Understand this error
+VM152 eruda.js:2 Supabase signOut error: AuthRetryableFetchError: Failed to fetch
+    at _handleRequest2 (VM212 @supabase_supabase-js.js:4940:11)
+    at async _request (VM212 @supabase_supabase-js.js:4927:16)
+    at async GoTrueAdminApi.signOut (VM212 @supabase_supabase-js.js:5041:7)
+    at async VM212 @supabase_supabase-js.js:6645:27
+    at async SupabaseAuthClient._useSession (VM212 @supabase_supabase-js.js:6263:14)
+    at async SupabaseAuthClient._signOut (VM212 @supabase_supabase-js.js:6637:12)
+    at async VM212 @supabase_supabase-js.js:6633:14
+Mt.forEach.n.<computed> @ VM152 eruda.js:2
+signOut @ VM309 useAuth.ts:85
+await in signOut
+onClick @ VM684 Layout.tsx:397
+handleEvent @ VM192 chunk-W26MZUFT.js:14
+callCallback2 @ VM169 chunk-276SZO74.js:3674
+invokeGuardedCallbackDev @ VM169 chunk-276SZO74.js:3699
+invokeGuardedCallback @ VM169 chunk-276SZO74.js:3733
+invokeGuardedCallbackAndCatchFirstError @ VM169 chunk-276SZO74.js:3736
+executeDispatch @ VM169 chunk-276SZO74.js:7014
+processDispatchQueueItemsInOrder @ VM169 chunk-276SZO74.js:7034
+processDispatchQueue @ VM169 chunk-276SZO74.js:7043
+dispatchEventsForPlugins @ VM169 chunk-276SZO74.js:7051
+(anonymous) @ VM169 chunk-276SZO74.js:7174
+batchedUpdates$1 @ VM169 chunk-276SZO74.js:18913
+batchedUpdates @ VM169 chunk-276SZO74.js:3579
+dispatchEventForPluginEventSystem @ VM169 chunk-276SZO74.js:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ VM169 chunk-276SZO74.js:5478
+dispatchEvent @ VM169 chunk-276SZO74.js:5472
+dispatchDiscreteEvent @ VM169 chunk-276SZO74.js:5449Understand this error
+VM152 eruda.js:2  Uncaught (in promise) TypeError: Failed to fetch
+    at window.fetch (VM152 eruda.js:2:218642)
+    at Object.apply (VM158 injected.js:253:39)
+    at VM212 @supabase_supabase-js.js:4656:23
+    at _handleRequest2 (VM212 @supabase_supabase-js.js:4937:20)
+    at _request (VM212 @supabase_supabase-js.js:4927:22)
+    at GoTrueAdminApi.signOut (VM212 @supabase_supabase-js.js:5041:13)
+    at VM212 @supabase_supabase-js.js:6645:44
+    at SupabaseAuthClient._useSession (VM212 @supabase_supabase-js.js:6263:20)
+    at async SupabaseAuthClient._signOut (VM212 @supabase_supabase-js.js:6637:12)
+    at async VM212 @supabase_supabase-js.js:6633:14
+window.fetch @ VM152 eruda.js:2
+apply @ VM158 injected.js:253
+(anonymous) @ VM212 @supabase_supabase-js.js:4656
+_handleRequest2 @ VM212 @supabase_supabase-js.js:4937
+_request @ VM212 @supabase_supabase-js.js:4927
+signOut @ VM212 @supabase_supabase-js.js:5041
+(anonymous) @ VM212 @supabase_supabase-js.js:6645
+_useSession @ VM212 @supabase_supabase-js.js:6263
+await in _useSession
+_signOut @ VM212 @supabase_supabase-js.js:6637
+(anonymous) @ VM212 @supabase_supabase-js.js:6633
+(anonymous) @ VM212 @supabase_supabase-js.js:6230
+(anonymous) @ VM212 @supabase_supabase-js.js:5347Understand this error
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'ambient-light-sensor'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'battery'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'execution-while-not-rendered'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'execution-while-out-of-viewport'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'layout-animations'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'legacy-image-formats'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'navigation-override'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'oversized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'publickey-credentials'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'speaker-selection'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'unoptimized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Unrecognized feature: 'unsized-media'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Allow attribute will take precedence over 'allowfullscreen'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Arhj%3A:1 Allow attribute will take precedence over 'allowpaymentrequest'.

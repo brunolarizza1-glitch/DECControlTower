@@ -63,7 +63,7 @@ export default function Login() {
       if (error) {
         toast({
           title: "Google Sign In Error",
-          description: error.message,
+          description: error?.message || "Failed to sign in with Google",
           variant: "destructive",
         });
       }

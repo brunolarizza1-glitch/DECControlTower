@@ -201,12 +201,15 @@ export function Layout({ children }: LayoutProps) {
                   Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem data-testid="button-sign-out" onClick={() => {
-                  // Force immediate logout regardless of Supabase response
-                  signOut().finally(() => {
-                    // Always redirect after signOut attempt
+                <DropdownMenuItem data-testid="button-sign-out" onClick={async () => {
+                  try {
+                    await signOut();
+                  } catch (error) {
+                    console.error('Sign out error:', error);
+                  } finally {
+                    // Always redirect regardless of success/failure
                     window.location.href = '/';
-                  });
+                  }
                 }}>
                   <LogOut className="w-4 h-4 mr-2" />
                   Sign Out
