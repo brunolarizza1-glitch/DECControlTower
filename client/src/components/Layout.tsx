@@ -196,10 +196,6 @@ export function Layout({ children }: LayoutProps) {
                   <p className="font-medium" data-testid="text-user-name">{(user as any)?.name}</p>
                   <p className="text-sm text-muted-foreground" data-testid="text-user-email">{(user as any)?.email}</p>
                 </div>
-                <DropdownMenuItem data-testid="button-switch-role">
-                  <UserCog className="w-4 h-4 mr-2" />
-                  Switch Role
-                </DropdownMenuItem>
                 <DropdownMenuItem data-testid="button-settings" onClick={() => setLocation("/settings")}>
                   <Settings className="w-4 h-4 mr-2" />
                   Settings
