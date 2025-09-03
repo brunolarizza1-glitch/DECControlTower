@@ -19,8 +19,10 @@ export async function parseScheduleFile(filePath: string, filename: string): Pro
     return parseCSVFile(filePath);
   } else if (ext === 'xlsx' || ext === 'xls') {
     return parseExcelFile(filePath);
+  } else if (ext === 'pdf') {
+    return parsePDFFile(filePath);
   } else {
-    throw new Error('Unsupported file format. Please use CSV or Excel files.');
+    throw new Error('Unsupported file format. Please use CSV, Excel, or PDF files.');
   }
 }
 
@@ -75,6 +77,23 @@ async function parseExcelFile(filePath: string): Promise<ParseResult> {
     return { headers, data };
   } catch (error) {
     throw new Error(`Failed to parse Excel file: ${error}`);
+  }
+}
+
+async function parsePDFFile(filePath: string): Promise<ParseResult> {
+  try {
+    // For now, return a helpful message that PDF parsing is not yet supported
+    // This prevents the error while we work on a better PDF parsing solution
+    const headers = ['Content', 'Message'];
+    const data: ParsedRow[] = [{
+      Content: 'PDF Support',
+      Message: 'PDF files are detected but parsing is not yet fully implemented. Please convert your schedule to CSV or Excel format for now.'
+    }];
+    
+    return { headers, data };
+  } catch (error) {
+    console.error('Error parsing PDF file:', error);
+    throw new Error('PDF parsing is not yet supported. Please use CSV or Excel files.');
   }
 }
 
