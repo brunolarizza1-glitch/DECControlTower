@@ -87,6 +87,13 @@ export class DrizzleStorage implements IStorage {
     return result[0];
   }
 
+  async deleteScene(id: string): Promise<void> {
+    // Delete related gags first (foreign key constraints)
+    await db.delete(gags).where(eq(gags.sceneId, id));
+    // Delete the scene
+    await db.delete(scenes).where(eq(scenes.id, id));
+  }
+
   // Gag methods
   async getGag(id: string): Promise<Gag | undefined> {
     const result = await db.select().from(gags).where(eq(gags.id, id)).limit(1);
