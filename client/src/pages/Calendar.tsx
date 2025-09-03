@@ -304,8 +304,9 @@ export default function Calendar() {
           {/* Calendar Header Row */}
           <div className="grid grid-cols-7 bg-secondary">
             {DAYS_OF_WEEK.map((day) => (
-              <div key={day} className="p-4 border-r border-border font-medium text-center last:border-r-0">
-                {day}
+              <div key={day} className="p-2 sm:p-4 border-r border-border font-medium text-center last:border-r-0 text-xs sm:text-sm">
+                <span className="hidden sm:inline">{day}</span>
+                <span className="sm:hidden">{day.slice(0, 3)}</span>
               </div>
             ))}
           </div>
