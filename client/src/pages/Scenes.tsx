@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TrafficLight } from "@/components/TrafficLight";
 import { StatusType } from "@/lib/types";
-import { format } from "date-fns";
+import { format, isSameDay, isWithinInterval, startOfWeek, endOfWeek, isSameMonth, addWeeks } from "date-fns";
 import { Plus, FileText, MessageSquare, Download, Copy, Archive, CheckSquare, MoreHorizontal, Edit, Move, Filter, Calendar } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SceneForm } from "@/components/forms/SceneForm";
@@ -20,7 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { SceneDetail } from "@/components/SceneDetail";
 
 export default function Scenes() {
   const [showSceneForm, setShowSceneForm] = useState(false);
@@ -35,6 +36,8 @@ export default function Scenes() {
   const [unitFilter, setUnitFilter] = useState("all");
   const [readinessFilter, setReadinessFilter] = useState("all");
   const [dateRangeFilter, setDateRangeFilter] = useState("all");
+  const [selectedSceneForDetail, setSelectedSceneForDetail] = useState<any>(null);
+  const [showSceneDetail, setShowSceneDetail] = useState(false);
   
   const { toast } = useToast();
   
@@ -82,7 +85,7 @@ export default function Scenes() {
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedScenes(new Set(scenes?.map((s: any) => s.id) || []));
+      setSelectedScenes(new Set(filteredScenes?.map((s: any) => s.id) || []));
     } else {
       setSelectedScenes(new Set());
     }
@@ -162,6 +165,47 @@ export default function Scenes() {
     return allGags.filter((gag: any) => gag.sceneId === sceneId).length;
   };
 
+  // Filter scenes based on current filter settings
+  const filteredScenes = useMemo(() => {
+    if (!scenes) return [];
+    
+    return scenes.filter((scene: any) => {
+      // Unit filter
+      if (unitFilter !== "all" && scene.unit !== unitFilter) {
+        return false;
+      }
+      
+      // Readiness filter
+      if (readinessFilter !== "all" && scene.readiness !== readinessFilter) {
+        return false;
+      }
+      
+      // Date range filter
+      if (dateRangeFilter !== "all") {
+        const sceneDate = scene.shootDate ? new Date(scene.shootDate) : null;
+        if (!sceneDate) return false;
+        
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        
+        switch (dateRangeFilter) {
+          case "this_week":
+            return isWithinInterval(sceneDate, { start: startOfWeek(today), end: endOfWeek(today) });
+          case "next_week":
+            const nextWeekStart = addWeeks(startOfWeek(today), 1);
+            const nextWeekEnd = addWeeks(endOfWeek(today), 1);
+            return isWithinInterval(sceneDate, { start: nextWeekStart, end: nextWeekEnd });
+          case "this_month":
+            return isSameMonth(sceneDate, today);
+          default:
+            return true;
+        }
+      }
+      
+      return true;
+    });
+  }, [scenes, unitFilter, readinessFilter, dateRangeFilter]);
+
   if (isLoading) {
     return (
       <div className="p-6">
@@ -187,7 +231,7 @@ export default function Scenes() {
         </div>
         <div className="flex items-center space-x-4">
           {/* Top-right filters */}
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             <Select value={unitFilter} onValueChange={setUnitFilter}>
               <SelectTrigger className="w-32" data-testid="select-unit-filter">
                 <SelectValue placeholder="Unit" />
@@ -227,7 +271,7 @@ export default function Scenes() {
             </Select>
           </div>
           
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             {selectedScenes.size > 0 && (
               <Button 
                 variant="outline" 
@@ -261,7 +305,7 @@ export default function Scenes() {
             <TableRow className="bg-muted/50">
               <TableHead className="w-12">
                 <Checkbox 
-                  checked={selectedScenes.size === scenes?.length && scenes?.length > 0}
+                  checked={selectedScenes.size === filteredScenes?.length && filteredScenes?.length > 0}
                   onCheckedChange={handleSelectAll}
                   data-testid="checkbox-select-all"
                 />
@@ -276,10 +320,14 @@ export default function Scenes() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {scenes?.map((scene: any) => (
+            {filteredScenes?.map((scene: any) => (
               <TableRow 
                 key={scene.id} 
-                className="hover:bg-muted/25"
+                className="hover:bg-muted/25 cursor-pointer group"
+                onClick={() => {
+                  setSelectedSceneForDetail(scene);
+                  setShowSceneDetail(true);
+                }}
                 data-testid={`row-scene-${scene.id}`}
               >
                 <TableCell>
@@ -315,18 +363,33 @@ export default function Scenes() {
                   />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Badge variant="outline" className="text-xs">
+                  <span className="body-text font-medium">
                     {getGagsCount(scene.id)}
-                  </Badge>
+                  </span>
                 </TableCell>
                 <TableCell>
-                  {/* Scene Actions Menu */}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-scene-actions-${scene.id}`}>
-                        <MoreHorizontal className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
+                  <div className="flex items-center gap-2">
+                    {/* Hover Open Button */}
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="opacity-0 group-hover:opacity-100 transition-opacity min-h-8"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedSceneForDetail(scene);
+                        setShowSceneDetail(true);
+                      }}
+                      data-testid={`button-open-scene-${scene.id}`}
+                    >
+                      Open
+                    </Button>
+                    {/* Scene Actions Menu */}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()} data-testid={`button-scene-actions-${scene.id}`}>
+                          <MoreHorizontal className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => setSelectedScene(scene)} data-testid={`button-edit-scene-${scene.id}`}>
                         <Edit className="w-4 h-4 mr-2" />
@@ -352,7 +415,8 @@ export default function Scenes() {
                         Archive
                       </DropdownMenuItem>
                     </DropdownMenuContent>
-                  </DropdownMenu>
+                    </DropdownMenu>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -361,10 +425,10 @@ export default function Scenes() {
       </div>
 
       {/* Empty State */}
-      {!scenes?.length && (
+      {!filteredScenes?.length && (
         <div className="py-12 bg-card border border-border rounded-lg">
           <div className="px-6">
-            <p className="text-muted-foreground mb-4 text-left">No scenes found.</p>
+            <p className="text-muted-foreground mb-4 text-left">{scenes?.length ? "No scenes match the current filters." : "No scenes found."}</p>
             <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-first-scene">
               <Plus className="w-4 h-4 mr-2" />
               Add First Scene
@@ -380,6 +444,11 @@ export default function Scenes() {
         onOpenChange={setShowTemplateSelector}
         onTemplateSelect={handleTemplateSelect}
         sceneId={selectedScene?.id || ''}
+      />
+      <SceneDetail 
+        scene={selectedSceneForDetail}
+        open={showSceneDetail}
+        onOpenChange={setShowSceneDetail}
       />
 
       {/* Bulk Gag Creation Dialog */}
