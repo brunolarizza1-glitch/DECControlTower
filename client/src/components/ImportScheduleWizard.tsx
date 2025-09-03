@@ -104,19 +104,20 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
       try {
         const detectionResponse = await apiRequest(`/api/projects/${projectId}/mapping/auto-detect`, {
           method: 'POST',
-          body: JSON.stringify({ headers: result.parsedData.headers }),
-          headers: { 'Content-Type': 'application/json' }
+          body: JSON.stringify({ headers: result.parsedData.headers })
         });
-        setDetectionResult(detectionResponse);
-        setFieldMappings(detectionResponse.columnToFieldMap);
+        const detectionData = await detectionResponse.json();
+        setDetectionResult(detectionData);
+        setFieldMappings(detectionData.columnToFieldMap);
         
         // Check for existing default profile
         const profileResponse = await apiRequest(
-          `/api/projects/${projectId}/mapping-profiles/default?sourceType=${detectionResponse.sourceType}`
+          `/api/projects/${projectId}/mapping-profiles/default?sourceType=${detectionData.sourceType}`
         );
-        if (profileResponse) {
-          setCurrentProfile(profileResponse);
-          setFieldMappings(profileResponse.columnToFieldMap);
+        if (profileResponse.ok) {
+          const profileData = await profileResponse.json();
+          setCurrentProfile(profileData);
+          setFieldMappings(profileData.columnToFieldMap);
         }
       } catch (error) {
         console.log('Auto-detection failed, using manual mapping');
@@ -174,7 +175,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
       
       const profileName = `${detectionResult.sourceType.replace('_', ' ')} v${nextVersion}`;
       
-      const profile = await apiRequest(`/api/projects/${projectId}/mapping-profiles`, {
+      const profileResponse = await apiRequest(`/api/projects/${projectId}/mapping-profiles`, {
         method: 'POST',
         body: JSON.stringify({
           name: profileName,
@@ -184,6 +185,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
           isDefault: false
         })
       });
+      const profile = await profileResponse.json();
       
       // Set as default
       await apiRequest(`/api/projects/${projectId}/mapping-profiles/${profile.id}/set-default`, {
