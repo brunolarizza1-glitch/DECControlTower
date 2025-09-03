@@ -76,12 +76,15 @@ export async function signUp(email: string, password: string, name: string, role
 // Sign in function
 export async function signIn(email: string, password: string): Promise<{ user?: User; error?: string }> {
   const users = getUsers();
+  console.log('Auth: checking users in storage:', users);
   const user = users.find(u => u.email === email && u.password === password);
   
   if (!user) {
+    console.log('Auth: no matching user found for', email);
     return { error: 'Invalid email or password' };
   }
   
+  console.log('Auth: user found, signing in:', user.email);
   // Remove password from returned user object
   const { password: _, ...userWithoutPassword } = user;
   setCurrentUser(userWithoutPassword);
