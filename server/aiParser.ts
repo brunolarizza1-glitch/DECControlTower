@@ -23,13 +23,20 @@ export async function parseSchedulePDF(fileBuffer: Buffer): Promise<SceneData[]>
       throw new Error('No text could be extracted from the PDF');
     }
 
+    // Truncate text if too long to avoid request size limits
+    const maxTextLength = 8000; // Safe limit for API requests
+    let textToProcess = extractedText;
+    if (extractedText.length > maxTextLength) {
+      textToProcess = extractedText.substring(0, maxTextLength) + "\n\n[Text truncated due to length]";
+    }
+
     // Use AI to intelligently parse the schedule
     const response = await openai.chat.completions.create({
       model: "gpt-5",
       messages: [
         {
           role: "system",
-          content: `You are an expert at parsing film production schedules. Extract scene information from the provided text and return a JSON array of scenes. Each scene should have:
+          content: `You are an expert at parsing film production schedules. Extract scene information from the provided text and return a JSON object with a "scenes" array. Each scene should have:
 - number: Scene number (e.g. "1", "2A", "15")
 - location: Filming location 
 - unit: Production unit (e.g. "Main", "2nd Unit", "A", "B") - default to "Main" if not specified
@@ -44,15 +51,17 @@ Look for common schedule patterns like:
 - Units (Unit A, 2nd Unit, Main Unit, etc.)
 - Page counts (1-2/8 pgs, 3/4 page, etc.)
 
-Return only valid JSON array format. If no scenes can be identified, return an empty array.`
+Return format: {"scenes": [{"number": "1", "location": "INT. HOUSE", "unit": "Main", ...}]}
+If no scenes found, return {"scenes": []}`
         },
         {
           role: "user",
-          content: `Please parse this production schedule and extract scene information:\n\n${extractedText}`
+          content: `Please parse this production schedule and extract scene information:\n\n${textToProcess}`
         }
       ],
       response_format: { type: "json_object" },
       temperature: 0.1,
+      max_tokens: 2000,
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{"scenes": []}');
