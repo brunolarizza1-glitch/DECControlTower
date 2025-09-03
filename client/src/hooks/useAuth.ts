@@ -15,17 +15,23 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
+    // Get initial session with error handling
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (error) {
+        console.error('Session fetch error:', error);
+      } else if (session?.user) {
         setUser(mapSupabaseUserToUser(session.user));
       }
+      setLoading(false);
+    }).catch((error) => {
+      console.error('Session fetch failed:', error);
       setLoading(false);
     });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        console.log('Auth state changed:', event, session?.user?.email || 'no user');
         if (session?.user) {
           setUser(mapSupabaseUserToUser(session.user));
         } else {
@@ -84,14 +90,33 @@ export function useAuth() {
 
   const signInWithGoogle = async () => {
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      console.log('Starting Google OAuth...');
+      console.log('Current URL:', window.location.origin);
+      
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: window.location.origin
         }
       });
+      
+      console.log('Google OAuth response:', { data, error });
+      
+      if (data?.url) {
+        console.log('OAuth URL generated:', data.url);
+        // Try opening in new tab first
+        const newWindow = window.open(data.url, '_blank');
+        if (!newWindow) {
+          console.log('Popup blocked, redirecting...');
+          window.location.href = data.url;
+        } else {
+          console.log('Opening OAuth URL in new tab...');
+        }
+      }
+      
       return { error };
     } catch (error) {
+      console.error('Google OAuth error:', error);
       return { error: error as Error };
     }
   };
