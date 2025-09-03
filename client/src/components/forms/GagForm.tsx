@@ -8,26 +8,136 @@ import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+
+const gagSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  category: z.string().min(1, "Category is required"),
+  ownerLane: z.string().min(1, "Owner lane is required"),
+  sceneId: z.string().optional(),
+  status: z.string().default("not_started"),
+  testDate: z.string().optional(),
+  blockerReason: z.string().optional(),
+  packList: z.string().optional(),
+  decisionLog: z.string().optional(),
+  risk: z.string().default("M"),
+});
+
+type GagFormData = z.infer<typeof gagSchema>;
 
 interface GagFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  gag?: any;
+  sceneId?: string;
 }
 
-export function GagForm({ open, onOpenChange }: GagFormProps) {
+export function GagForm({ open, onOpenChange, gag, sceneId }: GagFormProps) {
   const { toast } = useToast();
-  const [status, setStatus] = useState("");
-  const [blockerReason, setBlockerReason] = useState("");
+  const queryClient = useQueryClient();
   const [showBlockerInput, setShowBlockerInput] = useState(false);
   
   // Gate states
   const [gates, setGates] = useState({
-    materialsInHand: false,
-    buildDone: false,
-    testPassed: false,
-    safetyDone: false,
-    packedStaged: false
+    materialsInHand: gag?.materialsInHand || false,
+    buildDone: gag?.buildDone || false,
+    testPassed: gag?.testPassed || false,
+    safetyDone: gag?.safetyDone || false,
+    packedStaged: gag?.packedStaged || false
   });
+
+  const form = useForm<GagFormData>({
+    resolver: zodResolver(gagSchema),
+    defaultValues: {
+      title: gag?.title || "",
+      category: gag?.category || "",
+      ownerLane: gag?.ownerLane || "",
+      sceneId: sceneId || gag?.sceneId || "",
+      status: gag?.status || "not_started",
+      testDate: gag?.testDate ? new Date(gag.testDate).toISOString().slice(0, 16) : "",
+      blockerReason: gag?.blockerReason || "",
+      packList: gag?.packList || "",
+      decisionLog: gag?.decisionLog || "",
+      risk: gag?.risk || "M",
+    },
+  });
+
+  const status = form.watch("status");
+
+  const createGagMutation = useMutation({
+    mutationFn: async (data: GagFormData) => {
+      const gagData = {
+        ...data,
+        projectId: "project-1",
+        testDate: data.testDate ? new Date(data.testDate) : null,
+        ...gates, // Include gate states
+      };
+      
+      if (gag) {
+        return await apiRequest(`/api/projects/project-1/gags/${gag.id}`, {
+          method: "PUT",
+          body: JSON.stringify(gagData),
+        });
+      } else {
+        return await apiRequest("/api/projects/project-1/gags", {
+          method: "POST",
+          body: JSON.stringify(gagData),
+        });
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: gag ? "Gag updated" : "Gag created",
+        description: `Gag has been ${gag ? "updated" : "created"} successfully.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects/project-1/gags"] });
+      form.reset();
+      setGates({
+        materialsInHand: false,
+        buildDone: false,
+        testPassed: false,
+        safetyDone: false,
+        packedStaged: false
+      });
+      onOpenChange(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || `Failed to ${gag ? "update" : "create"} gag`,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: GagFormData) => {
+    // Validate gates before saving if status is Ready
+    if (data.status === "ready") {
+      const allGatesChecked = Object.values(gates).every(gate => gate);
+      if (!allGatesChecked) {
+        toast({
+          title: "Can't mark Ready: one or more gates are incomplete.",
+          variant: "destructive"
+        });
+        return;
+      }
+    }
+    // Require blocker reason for blocked status
+    if (data.status === "blocked" && !data.blockerReason?.trim()) {
+      toast({
+        title: "Blocker reason required",
+        description: "Please describe what's blocking progress before marking as blocked.",
+        variant: "destructive"
+      });
+      return;
+    }
+    createGagMutation.mutate(data);
+  };
   
   // Auto-suggest Ready status when all gates are checked
   useEffect(() => {
@@ -323,33 +433,15 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
               Cancel
             </Button>
             <Button 
+              type="submit"
+              disabled={createGagMutation.isPending}
               className="min-h-11" 
               data-testid="button-save-gag"
-              onClick={() => {
-                // Validate gates before saving if status is Ready
-                if (status === "ready") {
-                  const allGatesChecked = Object.values(gates).every(gate => gate);
-                  if (!allGatesChecked) {
-                    toast({
-                      title: "Can't mark Ready: one or more gates are incomplete.",
-                      variant: "destructive"
-                    });
-                    return;
-                  }
-                }
-                // Require blocker reason for blocked status
-                if (status === "blocked" && !blockerReason.trim()) {
-                  toast({
-                    title: "Blocker reason required",
-                    description: "Please describe what's blocking progress before marking as blocked.",
-                    variant: "destructive"
-                  });
-                  return;
-                }
-                onOpenChange(false);
-              }}
             >
-              Save Gag
+              {createGagMutation.isPending ? 
+                (gag ? "Updating..." : "Creating...") : 
+                (gag ? "Update Gag" : "Save Gag")
+              }
             </Button>
           </div>
           <div className="text-xs text-muted-foreground text-center pt-2">

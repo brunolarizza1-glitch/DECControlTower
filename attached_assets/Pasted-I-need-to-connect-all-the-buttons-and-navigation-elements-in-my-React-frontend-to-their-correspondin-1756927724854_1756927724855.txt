@@ -1,0 +1,50 @@
+I need to connect all the buttons and navigation elements in my React frontend to their corresponding routes and functionality. Here's what needs to be implemented:
+
+NAVIGATION ROUTING:
+- Connect all sidebar navigation links to proper routes using React Router
+- Set up route handling for: Projects, Scenes, Gags, Tasks, Calendar, Schedule Import, Reports
+- Add proper active state styling for current page navigation
+
+BUTTON FUNCTIONALITY TO IMPLEMENT:
+1. **Project Management:**
+   - "New Project" button → Create project form/modal
+   - "Edit Project" → Edit project details
+   - "Archive Project" → Archive confirmation modal
+   - "Duplicate Project" → Duplicate project workflow
+
+2. **Scene Management:**
+   - "Add Scene" → Create scene form
+   - "Edit Scene" → Edit scene modal
+   - Scene status buttons (Ready/Not Ready) → Update scene status
+   - "View Calendar" → Navigate to calendar view with scene dates
+
+3. **Gag Management:**
+   - "Create Gag" → New gag form
+   - "Edit Gag" → Gag editing interface
+   - Status toggle buttons → Update gag status (blocked/in_progress/ready)
+   - Checklist gate checkboxes → Update gag completion states
+   - "Add Task" → Create task for gag
+
+4. **File Upload Buttons:**
+   - "Upload Script" → File upload with script parsing
+   - "Import Schedule" → CSV/Excel upload with field mapping
+   - "Upload Document" → Document processing workflow
+
+5. **Action Buttons:**
+   - "Export CSV" → Generate and download project export
+   - "Publish Changes" → Publish schedule changes workflow
+   - "Acknowledge Changes" → Mark changes as reviewed
+
+6. **Authentication:**
+   - "Sign In with Google" → Redirect to /auth/google
+   - "Logout" → Redirect to /auth/logout
+
+TECHNICAL REQUIREMENTS:
+- Use React Router for navigation
+- Implement proper loading states for async operations
+- Add error handling for failed API calls
+- Show success/error notifications after actions
+- Maintain consistent UI patterns across all interactions
+- Ensure all buttons have proper accessibility attributes
+
+The backend API endpoints are already implemented at /api/* - connect the frontend buttons to these existing endpoints with proper error handling and user feedback.

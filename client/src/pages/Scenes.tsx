@@ -303,7 +303,10 @@ export default function Scenes() {
               <Download className="w-4 h-4 mr-2" />
               Export CSV
             </Button>
-            <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-scene">
+            <Button onClick={() => {
+              setSelectedScene(null);
+              setShowSceneForm(true);
+            }} data-testid="button-add-scene">
               <Plus className="w-4 h-4 mr-2" />
               Add Scene
             </Button>
@@ -403,7 +406,11 @@ export default function Scenes() {
                         </Button>
                       </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setSelectedScene(scene)} data-testid={`button-edit-scene-${scene.id}`}>
+                      <DropdownMenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedScene(scene);
+                        setShowSceneForm(true);
+                      }} data-testid={`button-edit-scene-${scene.id}`}>
                         <Edit className="w-4 h-4 mr-2" />
                         Edit Scene
                       </DropdownMenuItem>
@@ -449,7 +456,7 @@ export default function Scenes() {
         </div>
       )}
       
-      <SceneForm open={showSceneForm} onOpenChange={setShowSceneForm} />
+      <SceneForm open={showSceneForm} onOpenChange={setShowSceneForm} scene={selectedScene} />
       <GagForm open={showGagForm} onOpenChange={setShowGagForm} />
       <GagTemplateSelector 
         open={showTemplateSelector} 
