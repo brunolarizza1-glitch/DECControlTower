@@ -35,17 +35,10 @@ export default function Login() {
     setLoading(true);
     setError('');
 
-    console.log('Login: attempting sign in with', signInForm.email);
-    console.log('Login: checking localStorage users:', localStorage.getItem('dec_users'));
-    
     const result = await signIn(signInForm.email, signInForm.password);
-    console.log('Login: sign in result', result);
     
     if (result.error) {
-      console.log('Login: sign in error', result.error);
       setError(typeof result.error === 'string' ? result.error : 'Sign in failed');
-    } else {
-      console.log('Login: sign in successful');
     }
 
     setLoading(false);
@@ -331,46 +324,6 @@ export default function Login() {
           </Tabs>
         </Card>
 
-        {/* Development Helper Buttons */}
-        <div className="text-center mt-6 space-y-2">
-          <Button
-            variant="ghost" 
-            size="sm"
-            onClick={() => {
-              // Recreate the bruno account for testing
-              const users = JSON.parse(localStorage.getItem('dec_users') || '[]');
-              const brunoExists = users.find((u: any) => u.email === 'brunolarizza1@gmail.com');
-              if (!brunoExists) {
-                const newUser = {
-                  id: 'blx5m0bcq',
-                  email: 'brunolarizza1@gmail.com',
-                  password: 'password', // Simple password for testing
-                  name: 'bruno',
-                  role: 'coordinator'
-                };
-                users.push(newUser);
-                localStorage.setItem('dec_users', JSON.stringify(users));
-                console.log('Recreated bruno account with password: password');
-              } else {
-                console.log('Bruno account already exists');
-              }
-            }}
-            className="text-muted-foreground hover:text-foreground text-xs block w-full"
-          >
-            Recreate Bruno Account (password: password)
-          </Button>
-          <Button
-            variant="ghost" 
-            size="sm"
-            onClick={() => {
-              localStorage.clear();
-              window.location.reload();
-            }}
-            className="text-muted-foreground hover:text-foreground text-xs"
-          >
-            Clear All Data & Sign Out
-          </Button>
-        </div>
       </div>
     </div>
   );

@@ -8,7 +8,22 @@ export interface User {
 }
 
 interface StoredUser extends User {
-  password: string;
+  passwordHash: string;
+}
+
+// Simple password hashing function (for demo purposes - in production use bcrypt or similar)
+async function hashPassword(password: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password + 'dec_salt_2024'); // Add salt
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Verify password against hash
+async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  const passwordHash = await hashPassword(password);
+  return passwordHash === hash;
 }
 
 const USERS_KEY = 'dec_users';
@@ -54,11 +69,14 @@ export async function signUp(email: string, password: string, name: string, role
     return { error: 'User already exists with this email' };
   }
   
+  // Hash the password for security
+  const passwordHash = await hashPassword(password);
+  
   // Create new user
   const newUser: StoredUser = {
     id: generateId(),
     email,
-    password, // In production, this should be hashed
+    passwordHash,
     name,
     role,
   };
@@ -66,8 +84,8 @@ export async function signUp(email: string, password: string, name: string, role
   users.push(newUser);
   saveUsers(users);
   
-  // Remove password from returned user object
-  const { password: _, ...userWithoutPassword } = newUser;
+  // Remove password hash from returned user object
+  const { passwordHash: _, ...userWithoutPassword } = newUser;
   setCurrentUser(userWithoutPassword);
   
   return { user: userWithoutPassword };
@@ -76,17 +94,44 @@ export async function signUp(email: string, password: string, name: string, role
 // Sign in function
 export async function signIn(email: string, password: string): Promise<{ user?: User; error?: string }> {
   const users = getUsers();
-  console.log('Auth: checking users in storage:', users);
-  const user = users.find(u => u.email === email && u.password === password);
   
+  // Find user by email
+  const user = users.find(u => u.email === email);
   if (!user) {
-    console.log('Auth: no matching user found for', email);
     return { error: 'Invalid email or password' };
   }
   
-  console.log('Auth: user found, signing in:', user.email);
-  // Remove password from returned user object
-  const { password: _, ...userWithoutPassword } = user;
+  // Handle legacy users with plain text passwords
+  if ('password' in user) {
+    // Migrate legacy user to hashed password
+    const legacyUser = user as any;
+    if (legacyUser.password === password) {
+      const passwordHash = await hashPassword(password);
+      const updatedUser: StoredUser = {
+        ...legacyUser,
+        passwordHash
+      };
+      delete (updatedUser as any).password; // Remove old password field
+      
+      // Update storage
+      const updatedUsers = users.map(u => u.email === email ? updatedUser : u);
+      saveUsers(updatedUsers);
+      
+      const { passwordHash: _, ...userWithoutPassword } = updatedUser;
+      setCurrentUser(userWithoutPassword);
+      return { user: userWithoutPassword };
+    } else {
+      return { error: 'Invalid email or password' };
+    }
+  }
+  
+  // Verify hashed password
+  const isValidPassword = await verifyPassword(password, user.passwordHash);
+  if (!isValidPassword) {
+    return { error: 'Invalid email or password' };
+  }
+  // Remove password hash from returned user object
+  const { passwordHash: _, ...userWithoutPassword } = user;
   setCurrentUser(userWithoutPassword);
   
   return { user: userWithoutPassword };

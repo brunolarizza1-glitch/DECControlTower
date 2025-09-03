@@ -15,14 +15,11 @@ export function useAuth() {
   const signIn = async (email: string, password: string) => {
     try {
       const result = await authSignIn(email, password);
-      console.log('useAuth: sign in result received:', result);
       if (result.user) {
-        console.log('useAuth: setting user state:', result.user);
         setUser(result.user);
       }
       return result;
     } catch (error) {
-      console.log('useAuth: sign in error:', error);
       return { error: error as Error };
     }
   };
