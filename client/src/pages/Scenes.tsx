@@ -36,6 +36,7 @@ export default function Scenes() {
   const [sceneToArchive, setSceneToArchive] = useState<any>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [sceneToDelete, setSceneToDelete] = useState<any>(null);
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [unitFilter, setUnitFilter] = useState("all");
   const [readinessFilter, setReadinessFilter] = useState("all");
   const [dateRangeFilter, setDateRangeFilter] = useState("all");
@@ -70,6 +71,27 @@ export default function Scenes() {
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to delete scene.", variant: "destructive" });
+    }
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (sceneIds: string[]) => {
+      await Promise.all(sceneIds.map(id => 
+        apiRequest(`/api/scenes/${id}`, { method: 'DELETE' })
+      ));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedProjectId}/scenes`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedProjectId}/calendar`] });
+      toast({ 
+        title: "Scenes deleted", 
+        description: `${selectedScenes.size} scenes have been permanently removed.` 
+      });
+      setShowBulkDeleteDialog(false);
+      setSelectedScenes(new Set());
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete some scenes.", variant: "destructive" });
     }
   });
 
@@ -311,14 +333,25 @@ export default function Scenes() {
           
           <div className="flex items-center gap-2">
             {selectedScenes.size > 0 && (
-              <Button 
-                variant="outline" 
-                onClick={handleBulkCreateGags}
-                data-testid="button-bulk-gags"
-              >
-                <CheckSquare className="w-4 h-4 mr-2" />
-                Bulk Add Gags
-              </Button>
+              <>
+                <Button 
+                  variant="outline" 
+                  onClick={handleBulkCreateGags}
+                  data-testid="button-bulk-gags"
+                >
+                  <CheckSquare className="w-4 h-4 mr-2" />
+                  Bulk Add Gags
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => setShowBulkDeleteDialog(true)}
+                  className="text-destructive border-destructive hover:bg-destructive hover:text-destructive-foreground"
+                  data-testid="button-bulk-delete"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete {selectedScenes.size} Scene{selectedScenes.size > 1 ? 's' : ''}
+                </Button>
+              </>
             )}
             <Button 
               variant="outline" 
@@ -734,6 +767,31 @@ FADE OUT.`}
               data-testid="button-confirm-delete-scene"
             >
               Delete Scene
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bulk Delete Dialog */}
+      <AlertDialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+        <AlertDialogContent data-testid="dialog-bulk-delete">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center">
+              <Trash2 className="w-5 h-5 mr-2" />
+              Delete {selectedScenes.size} Scene{selectedScenes.size > 1 ? 's' : ''}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to permanently delete {selectedScenes.size} selected scene{selectedScenes.size > 1 ? 's' : ''}? This action cannot be undone and will also delete all associated gags and tasks.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-bulk-delete">Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => bulkDeleteMutation.mutate(Array.from(selectedScenes))}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-bulk-delete"
+            >
+              Delete {selectedScenes.size} Scene{selectedScenes.size > 1 ? 's' : ''}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
