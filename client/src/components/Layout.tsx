@@ -12,7 +12,7 @@ import { ProjectForm } from "./forms/ProjectForm";
 import { UploadScriptWizard } from "./UploadScriptWizard";
 import { ImportScheduleWizard } from "./ImportScheduleWizard";
 import { useState } from "react";
-import decLogo from "@assets/dcb77b79-c4be-45d5-aa22-f5076c3844ce_removalai_preview_1756911303834.png";
+import decLogo from "@assets/1be96975a13766a43392840a1ff9fb6bfb5de285afc6ce650682335df6038f5d_1756914998491.jpeg";
 
 interface LayoutProps {
   children: React.ReactNode;
