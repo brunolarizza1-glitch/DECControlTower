@@ -2,6 +2,10 @@ import fs from "fs/promises";
 import csv from "csv-parser";
 import * as XLSX from "xlsx";
 import { Readable } from "stream";
+import { exec } from "child_process";
+import { promisify } from "util";
+
+const execAsync = promisify(exec);
 
 export interface ParsedRow {
   [key: string]: string | number | null;
@@ -82,18 +86,106 @@ async function parseExcelFile(filePath: string): Promise<ParseResult> {
 
 async function parsePDFFile(filePath: string): Promise<ParseResult> {
   try {
-    // For now, return a helpful message that PDF parsing is not yet supported
-    // This prevents the error while we work on a better PDF parsing solution
-    const headers = ['Content', 'Message'];
+    // Try to extract text using pdftotext (poppler-utils)
+    let extractedText = '';
+    
+    try {
+      const { stdout } = await execAsync(`pdftotext "${filePath}" -`);
+      extractedText = stdout;
+    } catch (pdfError) {
+      console.log('pdftotext not available, trying alternative approach');
+      
+      // Fallback: Read PDF as binary and try to extract basic text patterns
+      const fileBuffer = await fs.readFile(filePath);
+      const text = fileBuffer.toString('latin1');
+      
+      // Basic text extraction from PDF structure
+      const textMatches = text.match(/\(([^)]+)\)/g);
+      if (textMatches) {
+        extractedText = textMatches
+          .map(match => match.slice(1, -1))
+          .filter(text => text.trim().length > 2)
+          .join('\n');
+      }
+    }
+    
+    if (!extractedText.trim()) {
+      // Return a helpful structure for manual data entry
+      const headers = ['Scene', 'Date', 'Location', 'Description', 'Notes'];
+      const data: ParsedRow[] = [{
+        Scene: 'PDF_DETECTED',
+        Date: '',
+        Location: '',
+        Description: 'PDF file uploaded but text extraction failed. Please map the visible content manually or convert to CSV/Excel format.',
+        Notes: 'Consider using "Save As" -> CSV from your PDF viewer or scheduling software.'
+      }];
+      
+      return { headers, data };
+    }
+    
+    // Parse the extracted text into schedule format
+    const lines = extractedText.split('\n').filter(line => line.trim().length > 0);
+    const scheduleData: ParsedRow[] = [];
+    const headers = ['Scene', 'Date', 'Location', 'Description', 'Unit'];
+    
+    for (const line of lines) {
+      const trimmedLine = line.trim();
+      
+      // Skip obviously non-schedule lines
+      if (trimmedLine.length < 3 || 
+          trimmedLine.toLowerCase().includes('page') ||
+          trimmedLine.toLowerCase().includes('total')) {
+        continue;
+      }
+      
+      // Try to identify schedule patterns
+      const datePattern = /\b(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}|\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})\b/;
+      const scenePattern = /(?:scene|sc\.?)\s*(\d+[a-z]*)/i;
+      
+      const dateMatch = trimmedLine.match(datePattern);
+      const sceneMatch = trimmedLine.match(scenePattern);
+      
+      // Split line into potential columns (by multiple spaces or tabs)
+      const parts = trimmedLine.split(/\s{2,}|\t/).filter(p => p.trim());
+      
+      const row: ParsedRow = {
+        Scene: sceneMatch ? sceneMatch[1] : (parts[0] || ''),
+        Date: dateMatch ? dateMatch[1] : (parts[1] || ''),
+        Location: parts[2] || '',
+        Description: parts.length > 3 ? parts.slice(3).join(' ') : trimmedLine,
+        Unit: parts[4] || ''
+      };
+      
+      scheduleData.push(row);
+    }
+    
+    // If we didn't extract meaningful data, provide a template
+    if (scheduleData.length === 0) {
+      scheduleData.push({
+        Scene: 'EXAMPLE',
+        Date: '',
+        Location: '',
+        Description: 'PDF processed but no schedule data detected. Please review and map fields manually.',
+        Unit: ''
+      });
+    }
+    
+    return { headers, data: scheduleData };
+    
+  } catch (error) {
+    console.error('Error parsing PDF file:', error);
+    
+    // Even if parsing fails, don't throw an error - provide a template
+    const headers = ['Scene', 'Date', 'Location', 'Description', 'Unit'];
     const data: ParsedRow[] = [{
-      Content: 'PDF Support',
-      Message: 'PDF files are detected but parsing is not yet fully implemented. Please convert your schedule to CSV or Excel format for now.'
+      Scene: 'PDF_ERROR',
+      Date: '',
+      Location: '',
+      Description: `PDF upload successful but parsing encountered an issue. Please review the content and map fields manually.`,
+      Unit: ''
     }];
     
     return { headers, data };
-  } catch (error) {
-    console.error('Error parsing PDF file:', error);
-    throw new Error('PDF parsing is not yet supported. Please use CSV or Excel files.');
   }
 }
 
