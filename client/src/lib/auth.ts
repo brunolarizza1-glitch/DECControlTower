@@ -91,14 +91,6 @@ export async function signIn(email: string, password: string): Promise<{ user?: 
 
 // Sign out function
 export async function signOut(): Promise<void> {
-  // Only remove the current user session, keep user accounts
+  // Only remove the current user session, keep everything else
   localStorage.removeItem(CURRENT_USER_KEY);
-  // Clear any other app-specific data but keep user accounts
-  const projectSelection = localStorage.getItem('selectedProjectId');
-  const currentUsers = getUsers();
-  localStorage.clear();
-  saveUsers(currentUsers); // Restore user accounts
-  if (projectSelection) {
-    localStorage.setItem('selectedProjectId', projectSelection);
-  }
 }
