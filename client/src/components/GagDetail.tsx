@@ -242,18 +242,21 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
             
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
               {CHECKLIST_GATES.map((gate) => (
-                <div key={gate.id} className="flex items-center space-x-3 p-4 bg-muted/20 rounded-lg">
-                  <Checkbox
-                    id={gate.id}
-                    checked={checklistGates[gate.id as keyof typeof checklistGates]}
-                    onCheckedChange={() => toggleGate(gate.id)}
-                    data-testid={`checkbox-gate-${gate.id}`}
-                  />
-                  <div className="flex-1">
-                    <label htmlFor={gate.id} className="text-sm font-medium cursor-pointer">
-                      {gate.label}
-                    </label>
-                    <p className="text-xs text-muted-foreground mt-1">{gate.description}</p>
+                <div key={gate.id} className="glass-card p-4 hover:bg-accent/10 transition-all duration-200">
+                  <div className="flex items-center space-x-3">
+                    <Checkbox
+                      id={gate.id}
+                      checked={checklistGates[gate.id as keyof typeof checklistGates]}
+                      onCheckedChange={() => toggleGate(gate.id)}
+                      data-testid={`checkbox-gate-${gate.id}`}
+                      className="border-foreground-muted"
+                    />
+                    <div className="flex-1">
+                      <label htmlFor={gate.id} className="text-sm font-medium cursor-pointer text-foreground">
+                        {gate.label}
+                      </label>
+                      <p className="text-xs text-foreground-subtle mt-1">{gate.description}</p>
+                    </div>
                   </div>
                 </div>
               ))}
