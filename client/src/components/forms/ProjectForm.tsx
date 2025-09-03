@@ -13,7 +13,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 
 const projectSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  timezone: z.string().min(1, "Timezone is required"),
 });
 
 type ProjectFormData = z.infer<typeof projectSchema>;
@@ -31,7 +30,6 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
     resolver: zodResolver(projectSchema),
     defaultValues: {
       title: "",
-      timezone: "",
     },
   });
 
@@ -85,31 +83,6 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
                       {...field}
                     />
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="timezone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Timezone</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-project-timezone">
-                        <SelectValue placeholder="Select timezone" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="America/Los_Angeles">Pacific (Los Angeles)</SelectItem>
-                      <SelectItem value="America/New_York">Eastern (New York)</SelectItem>
-                      <SelectItem value="America/Chicago">Central (Chicago)</SelectItem>
-                      <SelectItem value="America/Denver">Mountain (Denver)</SelectItem>
-                      <SelectItem value="UTC">UTC</SelectItem>
-                    </SelectContent>
-                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
