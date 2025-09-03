@@ -171,18 +171,18 @@ export default function Scenes() {
     
     return (scenes as any[]).filter((scene: any) => {
       // Unit filter
-      if (unitFilter !== "all" && scene.unit !== unitFilter) {
+      if (unitFilter !== "all" && scene?.unit !== unitFilter) {
         return false;
       }
       
       // Readiness filter
-      if (readinessFilter !== "all" && scene.readiness !== readinessFilter) {
+      if (readinessFilter !== "all" && scene?.readiness !== readinessFilter) {
         return false;
       }
       
       // Date range filter
       if (dateRangeFilter !== "all") {
-        const sceneDate = scene.shootDate ? new Date(scene.shootDate) : null;
+        const sceneDate = scene?.shootDate ? new Date(scene.shootDate) : null;
         if (!sceneDate) return false;
         
         const now = new Date();
@@ -328,42 +328,42 @@ export default function Scenes() {
                   setSelectedSceneForDetail(scene);
                   setShowSceneDetail(true);
                 }}
-                data-testid={`row-scene-${scene.id}`}
+                data-testid={`row-scene-${scene?.id}`}
               >
                 <TableCell>
                   <Checkbox 
-                    checked={selectedScenes.has(scene.id)}
-                    onCheckedChange={(checked) => handleSceneSelection(scene.id, !!checked)}
+                    checked={selectedScenes.has(scene?.id || '')}
+                    onCheckedChange={(checked) => handleSceneSelection(scene?.id || '', !!checked)}
                     onClick={(e) => e.stopPropagation()}
                     data-testid={`checkbox-scene-${scene.id}`}
                   />
                 </TableCell>
-                <TableCell>{scene.shootDate ? format(new Date(scene.shootDate), "MMM d, yyyy") : "-"}</TableCell>
-                <TableCell className="font-mono font-medium">{scene.number}</TableCell>
+                <TableCell>{scene?.shootDate ? format(new Date(scene.shootDate), "MMM d, yyyy") : "-"}</TableCell>
+                <TableCell className="font-mono font-medium">{scene?.number || "-"}</TableCell>
                 <TableCell>
-                  <Badge variant="secondary" className="text-xs">{scene.unit || "-"}</Badge>
+                  <Badge variant="secondary" className="text-xs">{scene?.unit || "-"}</Badge>
                 </TableCell>
                 <TableCell className="text-sm">
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <div className="truncate max-w-40">{scene.location || "-"}</div>
+                        <div className="truncate max-w-40">{scene?.location || "-"}</div>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>{scene.location || "No location"}</p>
+                        <p>{scene?.location || "No location"}</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 </TableCell>
                 <TableCell>
                   <TrafficLight 
-                    status={scene.readiness as StatusType} 
+                    status={(scene?.readiness || 'not_started') as StatusType} 
                     size="sm"
                   />
                 </TableCell>
                 <TableCell className="text-right">
                   <span className="body-text font-medium">
-                    {getGagsCount(scene.id)}
+                    {getGagsCount(scene?.id || '')}
                   </span>
                 </TableCell>
                 <TableCell>
