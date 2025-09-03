@@ -170,7 +170,7 @@ export function Layout({ children }: LayoutProps) {
                   Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem data-testid="button-sign-out">
+                <DropdownMenuItem data-testid="button-sign-out" onClick={() => window.location.href = '/auth/logout'}>
                   <LogOut className="w-4 h-4 mr-2" />
                   Sign Out
                 </DropdownMenuItem>
