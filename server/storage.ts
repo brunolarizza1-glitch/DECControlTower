@@ -153,8 +153,8 @@ export class MemStorage implements IStorage {
       location: "Stark Tower - Lab",
       unit: "Main",
       pages: "2 3/8",
-      timeOfDay: "DAY",
-      readiness: "green",
+      readiness: "ready",
+      confidence: "high",
       shootDate: new Date("2024-12-18"),
       notes: "Complex VFX setup required",
       scriptExcerpt: null,
@@ -168,8 +168,8 @@ export class MemStorage implements IStorage {
       location: "Warehouse - Exterior",
       unit: "Second",
       pages: "1 1/2",
-      timeOfDay: "NIGHT",
-      readiness: "amber",
+      readiness: "in_progress",
+      confidence: "medium",
       shootDate: new Date("2024-12-19"),
       notes: "Weather contingency needed",
       scriptExcerpt: null,
@@ -183,8 +183,8 @@ export class MemStorage implements IStorage {
       location: "City Street",
       unit: "Main",
       pages: "3",
-      timeOfDay: "DAY",
-      readiness: "red",
+      readiness: "blocked",
+      confidence: "low",
       shootDate: new Date("2024-12-20"),
       notes: "Pending permits",
       scriptExcerpt: null,
@@ -200,13 +200,20 @@ export class MemStorage implements IStorage {
       id: "gag-1",
       projectId: "project-1",
       sceneId: "scene-1",
-      name: "Arc Reactor Explosion",
-      description: "Practical explosion effect with LED enhancement",
-      type: "Practical",
-      readiness: "green",
-      shopPrep: "green", 
-      riggingPrep: "amber",
-      onSetPrep: "red",
+      title: "Arc Reactor Explosion",
+      category: "pyro",
+      risk: "H",
+      ownerLane: "shop",
+      status: "ready",
+      testDate: new Date("2024-12-17"),
+      packList: "LED components, pyro charges",
+      nextMilestone: "Final test",
+      blockerReason: null,
+      materialsInHand: true,
+      buildDone: true,
+      testPassed: true,
+      safetyDone: true,
+      packedStaged: false,
       createdAt: new Date(),
     };
 
@@ -214,13 +221,20 @@ export class MemStorage implements IStorage {
       id: "gag-2",
       projectId: "project-1", 
       sceneId: "scene-2",
-      name: "Car Flip Stunt",
-      description: "Pneumatic car flip with safety rigging",
-      type: "Mechanical",
-      readiness: "amber",
-      shopPrep: "green",
-      riggingPrep: "green", 
-      onSetPrep: "amber",
+      title: "Car Flip Stunt",
+      category: "rigging_mech",
+      risk: "H",
+      ownerLane: "rigging",
+      status: "in_progress",
+      testDate: new Date("2024-12-18"),
+      packList: "Pneumatic cylinders, safety cables",
+      nextMilestone: "Safety inspection",
+      blockerReason: null,
+      materialsInHand: true,
+      buildDone: true,
+      testPassed: false,
+      safetyDone: false,
+      packedStaged: false,
       createdAt: new Date(),
     };
 
@@ -233,12 +247,11 @@ export class MemStorage implements IStorage {
       id: "task-1",
       gagId: "gag-1",
       title: "Build arc reactor prop",
-      description: "Fabricate LED-embedded arc reactor",
-      assignee: "Shop Team",
+      lane: "shop",
       status: "in_progress",
-      priority: "high",
-      completed: false,
       dueDate: new Date("2024-12-17"),
+      blockerReason: null,
+      assignedTo: "user-1",
       createdAt: new Date(),
     };
 
@@ -260,7 +273,12 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id, createdAt: new Date() };
+    const user: User = { 
+      ...insertUser, 
+      id, 
+      avatar: insertUser.avatar ?? null,
+      createdAt: new Date() 
+    };
     this.users.set(id, user);
     return user;
   }
@@ -276,7 +294,12 @@ export class MemStorage implements IStorage {
 
   async createProject(insertProject: InsertProject): Promise<Project> {
     const id = randomUUID();
-    const project: Project = { ...insertProject, id, createdAt: new Date() };
+    const project: Project = { 
+      ...insertProject, 
+      id, 
+      timezone: insertProject.timezone ?? "America/Los_Angeles",
+      createdAt: new Date() 
+    };
     this.projects.set(id, project);
     return project;
   }
@@ -298,7 +321,19 @@ export class MemStorage implements IStorage {
 
   async createScene(insertScene: InsertScene): Promise<Scene> {
     const id = randomUUID();
-    const scene: Scene = { ...insertScene, id, createdAt: new Date() };
+    const scene: Scene = { 
+      ...insertScene, 
+      id, 
+      shootDate: insertScene.shootDate ?? null,
+      unit: insertScene.unit ?? null,
+      location: insertScene.location ?? null,
+      pages: insertScene.pages ?? null,
+      notes: insertScene.notes ?? null,
+      scriptExcerpt: insertScene.scriptExcerpt ?? null,
+      confidence: insertScene.confidence ?? "high",
+      readiness: insertScene.readiness ?? "not_started",
+      createdAt: new Date() 
+    };
     this.scenes.set(id, scene);
     return scene;
   }
@@ -327,7 +362,21 @@ export class MemStorage implements IStorage {
 
   async createGag(insertGag: InsertGag): Promise<Gag> {
     const id = randomUUID();
-    const gag: Gag = { ...insertGag, id, createdAt: new Date() };
+    const gag: Gag = { 
+      ...insertGag, 
+      id, 
+      status: insertGag.status ?? "not_started",
+      testDate: insertGag.testDate ?? null,
+      packList: insertGag.packList ?? null,
+      nextMilestone: insertGag.nextMilestone ?? null,
+      blockerReason: insertGag.blockerReason ?? null,
+      materialsInHand: insertGag.materialsInHand ?? false,
+      buildDone: insertGag.buildDone ?? false,
+      testPassed: insertGag.testPassed ?? false,
+      safetyDone: insertGag.safetyDone ?? false,
+      packedStaged: insertGag.packedStaged ?? false,
+      createdAt: new Date() 
+    };
     this.gags.set(id, gag);
     return gag;
   }
@@ -351,7 +400,7 @@ export class MemStorage implements IStorage {
   }
 
   async getTasksByUser(userId: string): Promise<Task[]> {
-    return Array.from(this.tasks.values()).filter(task => task.assignee.includes(userId));
+    return Array.from(this.tasks.values()).filter(task => task.assignedTo === userId);
   }
 
   async getTasksByProject(projectId: string): Promise<Task[]> {
@@ -362,7 +411,15 @@ export class MemStorage implements IStorage {
 
   async createTask(insertTask: InsertTask): Promise<Task> {
     const id = randomUUID();
-    const task: Task = { ...insertTask, id, createdAt: new Date() };
+    const task: Task = { 
+      ...insertTask, 
+      id, 
+      status: insertTask.status ?? "not_started",
+      dueDate: insertTask.dueDate ?? null,
+      blockerReason: insertTask.blockerReason ?? null,
+      assignedTo: insertTask.assignedTo ?? null,
+      createdAt: new Date() 
+    };
     this.tasks.set(id, task);
     return task;
   }
@@ -383,7 +440,13 @@ export class MemStorage implements IStorage {
 
   async createThread(insertThread: InsertThread): Promise<Thread> {
     const id = randomUUID();
-    const thread: Thread = { ...insertThread, id, createdAt: new Date() };
+    const thread: Thread = { 
+      ...insertThread, 
+      id, 
+      isPinned: insertThread.isPinned ?? false,
+      isDecision: insertThread.isDecision ?? false,
+      createdAt: new Date() 
+    };
     this.threads.set(id, thread);
     return thread;
   }
@@ -404,7 +467,12 @@ export class MemStorage implements IStorage {
 
   async createMedia(insertMedia: InsertMedia): Promise<Media> {
     const id = randomUUID();
-    const media: Media = { ...insertMedia, id, createdAt: new Date() };
+    const media: Media = { 
+      ...insertMedia, 
+      id, 
+      caption: insertMedia.caption ?? null,
+      createdAt: new Date() 
+    };
     this.media.set(id, media);
     return media;
   }
@@ -418,7 +486,13 @@ export class MemStorage implements IStorage {
 
   async createImportVersion(insertVersion: InsertImportVersion): Promise<ImportVersion> {
     const id = randomUUID();
-    const version: ImportVersion = { ...insertVersion, id, createdAt: new Date() };
+    const version: ImportVersion = { 
+      ...insertVersion, 
+      id, 
+      notes: insertVersion.notes ?? null,
+      changesSummary: insertVersion.changesSummary ?? null,
+      createdAt: new Date() 
+    };
     this.importVersions.set(id, version);
     return version;
   }

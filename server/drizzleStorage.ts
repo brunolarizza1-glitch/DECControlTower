@@ -1,12 +1,22 @@
 import { eq, and, desc, asc } from 'drizzle-orm';
 import { db } from './database';
 import {
-  users, projects, scenes, gags, tasks,
+  users, projects, scenes, gags, tasks, threads, media, importVersions, changes, scriptVersions, parsedScenes, fieldMappings, scheduleChanges, canonicalScenes, mappingProfiles,
   type User, type InsertUser,
   type Project, type InsertProject,
   type Scene, type InsertScene,
   type Gag, type InsertGag,
-  type Task, type InsertTask
+  type Task, type InsertTask,
+  type Thread, type InsertThread,
+  type Media, type InsertMedia,
+  type ImportVersion, type InsertImportVersion,
+  type Change, type InsertChange,
+  type ScriptVersion, type InsertScriptVersion,
+  type ParsedScene, type InsertParsedScene,
+  type FieldMapping, type InsertFieldMapping,
+  type ScheduleChange, type InsertScheduleChange,
+  type CanonicalScene, type InsertCanonicalScene,
+  type MappingProfile, type InsertMappingProfile
 } from '@shared/schema';
 import { IStorage } from './storage';
 
@@ -123,11 +133,217 @@ export class DrizzleStorage implements IStorage {
     return result[0];
   }
 
-  // Add placeholder methods for remaining interfaces
-  async getThreadsByGag(gagId: string) { throw new Error('Not implemented yet'); }
-  async createThread(thread: any) { throw new Error('Not implemented yet'); }
-  async updateThread(id: string, updates: any) { throw new Error('Not implemented yet'); }
-  async getMediaByGag(gagId: string) { throw new Error('Not implemented yet'); }
-  async createMedia(media: any) { throw new Error('Not implemented yet'); }
-  // ... (add similar placeholders for other methods)
+  // Thread methods
+  async getThreadsByGag(gagId: string): Promise<Thread[]> {
+    return await db.select().from(threads).where(eq(threads.gagId, gagId)).orderBy(asc(threads.createdAt));
+  }
+
+  async createThread(insertThread: InsertThread): Promise<Thread> {
+    const result = await db.insert(threads).values(insertThread).returning();
+    return result[0];
+  }
+
+  async updateThread(id: string, updates: Partial<Thread>): Promise<Thread | undefined> {
+    const result = await db.update(threads).set(updates).where(eq(threads.id, id)).returning();
+    return result[0];
+  }
+
+  // Media methods
+  async getMediaByGag(gagId: string): Promise<Media[]> {
+    return await db.select().from(media).where(eq(media.gagId, gagId)).orderBy(desc(media.createdAt));
+  }
+
+  async createMedia(insertMedia: InsertMedia): Promise<Media> {
+    const result = await db.insert(media).values(insertMedia).returning();
+    return result[0];
+  }
+
+  // Import Version methods
+  async getImportVersionsByProject(projectId: string): Promise<ImportVersion[]> {
+    return await db.select().from(importVersions).where(eq(importVersions.projectId, projectId)).orderBy(desc(importVersions.createdAt));
+  }
+
+  async createImportVersion(insertVersion: InsertImportVersion): Promise<ImportVersion> {
+    const result = await db.insert(importVersions).values(insertVersion).returning();
+    return result[0];
+  }
+
+  // Changes methods
+  async getChangesByImportVersion(versionId: string): Promise<Change[]> {
+    return await db.select().from(changes).where(eq(changes.importVersionId, versionId)).orderBy(desc(changes.createdAt));
+  }
+
+  async getUnacknowledgedChanges(userId: string): Promise<Change[]> {
+    // This would require a more complex query to check if userId is not in acknowledgedBy JSON array
+    // For now, return all non-published changes as a placeholder
+    return await db.select().from(changes).where(eq(changes.isPublished, false)).orderBy(desc(changes.createdAt));
+  }
+
+  async createChange(insertChange: InsertChange): Promise<Change> {
+    const result = await db.insert(changes).values(insertChange).returning();
+    return result[0];
+  }
+
+  async acknowledgeChange(changeId: string, userId: string): Promise<void> {
+    // This would require updating the JSON array in acknowledgedBy
+    // For now, just mark as published as a placeholder
+    await db.update(changes).set({ isPublished: true }).where(eq(changes.id, changeId));
+  }
+
+  // Script Version methods
+  async getScriptVersionsByProject(projectId: string): Promise<ScriptVersion[]> {
+    return await db.select().from(scriptVersions).where(eq(scriptVersions.projectId, projectId)).orderBy(desc(scriptVersions.createdAt));
+  }
+
+  async createScriptVersion(insertScriptVersion: InsertScriptVersion): Promise<ScriptVersion> {
+    const result = await db.insert(scriptVersions).values(insertScriptVersion).returning();
+    return result[0];
+  }
+
+  // Parsed Scenes methods
+  async getParsedScenesByVersion(versionId: string): Promise<ParsedScene[]> {
+    return await db.select().from(parsedScenes).where(eq(parsedScenes.scriptVersionId, versionId)).orderBy(asc(parsedScenes.sceneNumber));
+  }
+
+  async createParsedScene(insertParsedScene: InsertParsedScene): Promise<ParsedScene> {
+    const result = await db.insert(parsedScenes).values(insertParsedScene).returning();
+    return result[0];
+  }
+
+  async updateParsedScene(id: string, updates: Partial<ParsedScene>): Promise<ParsedScene | undefined> {
+    const result = await db.update(parsedScenes).set(updates).where(eq(parsedScenes.id, id)).returning();
+    return result[0];
+  }
+
+  // Field Mapping methods
+  async getFieldMapping(projectId: string, fileType: string): Promise<FieldMapping | undefined> {
+    const result = await db.select().from(fieldMappings)
+      .where(and(eq(fieldMappings.projectId, projectId), eq(fieldMappings.fileType, fileType)))
+      .limit(1);
+    return result[0];
+  }
+
+  async createOrUpdateFieldMapping(insertMapping: InsertFieldMapping): Promise<FieldMapping> {
+    // First try to find existing
+    const existing = await this.getFieldMapping(insertMapping.projectId, insertMapping.fileType);
+    if (existing) {
+      const result = await db.update(fieldMappings)
+        .set({ ...insertMapping, updatedAt: new Date() })
+        .where(eq(fieldMappings.id, existing.id))
+        .returning();
+      return result[0];
+    } else {
+      const result = await db.insert(fieldMappings).values({
+        ...insertMapping,
+        id: crypto.randomUUID()
+      }).returning();
+      return result[0];
+    }
+  }
+
+  // Schedule Changes methods
+  async getScheduleChangesByVersion(versionId: string): Promise<ScheduleChange[]> {
+    return await db.select().from(scheduleChanges).where(eq(scheduleChanges.importVersionId, versionId)).orderBy(desc(scheduleChanges.createdAt));
+  }
+
+  async getUnacknowledgedScheduleChanges(userId: string): Promise<ScheduleChange[]> {
+    // This would require a more complex query to check JSON acknowledged field
+    // For now, return all non-published changes as a placeholder
+    return await db.select().from(scheduleChanges).where(eq(scheduleChanges.published, false)).orderBy(desc(scheduleChanges.createdAt));
+  }
+
+  async createScheduleChange(insertChange: InsertScheduleChange): Promise<ScheduleChange> {
+    const result = await db.insert(scheduleChanges).values({
+      ...insertChange,
+      id: crypto.randomUUID()
+    }).returning();
+    return result[0];
+  }
+
+  async acknowledgeScheduleChange(changeId: string, userId: string): Promise<ScheduleChange | undefined> {
+    // This would require updating the JSON acknowledged field
+    // For now, just mark as published as a placeholder
+    const result = await db.update(scheduleChanges)
+      .set({ published: true })
+      .where(eq(scheduleChanges.id, changeId))
+      .returning();
+    return result[0];
+  }
+
+  async publishScheduleChanges(versionId: string): Promise<void> {
+    await db.update(scheduleChanges)
+      .set({ published: true })
+      .where(eq(scheduleChanges.importVersionId, versionId));
+  }
+
+  // Canonical Scenes methods
+  async getCanonicalScenesByProject(projectId: string): Promise<CanonicalScene[]> {
+    return await db.select().from(canonicalScenes).where(eq(canonicalScenes.projectId, projectId)).orderBy(asc(canonicalScenes.sceneNumber));
+  }
+
+  async createCanonicalScene(insertScene: InsertCanonicalScene): Promise<CanonicalScene> {
+    const result = await db.insert(canonicalScenes).values({
+      ...insertScene,
+      id: crypto.randomUUID()
+    }).returning();
+    return result[0];
+  }
+
+  async updateCanonicalScene(id: string, updates: Partial<CanonicalScene>): Promise<CanonicalScene | undefined> {
+    const result = await db.update(canonicalScenes)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(canonicalScenes.id, id))
+      .returning();
+    return result[0];
+  }
+
+  // Mapping Profiles methods
+  async getMappingProfilesByProject(projectId: string, sourceType?: string): Promise<MappingProfile[]> {
+    const whereClause = sourceType 
+      ? and(eq(mappingProfiles.projectId, projectId), eq(mappingProfiles.sourceType, sourceType))
+      : eq(mappingProfiles.projectId, projectId);
+    return await db.select().from(mappingProfiles).where(whereClause).orderBy(desc(mappingProfiles.createdAt));
+  }
+
+  async getDefaultMappingProfile(projectId: string, sourceType: string): Promise<MappingProfile | undefined> {
+    const result = await db.select().from(mappingProfiles)
+      .where(and(
+        eq(mappingProfiles.projectId, projectId),
+        eq(mappingProfiles.sourceType, sourceType),
+        eq(mappingProfiles.isDefault, true)
+      ))
+      .limit(1);
+    return result[0];
+  }
+
+  async createMappingProfile(insertProfile: InsertMappingProfile): Promise<MappingProfile> {
+    const result = await db.insert(mappingProfiles).values({
+      ...insertProfile,
+      id: crypto.randomUUID()
+    }).returning();
+    return result[0];
+  }
+
+  async updateMappingProfile(id: string, updates: Partial<MappingProfile>): Promise<MappingProfile | undefined> {
+    const result = await db.update(mappingProfiles)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(mappingProfiles.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async setDefaultMappingProfile(projectId: string, sourceType: string, profileId: string): Promise<void> {
+    // First unset all defaults for this project/sourceType
+    await db.update(mappingProfiles)
+      .set({ isDefault: false })
+      .where(and(
+        eq(mappingProfiles.projectId, projectId),
+        eq(mappingProfiles.sourceType, sourceType)
+      ));
+    
+    // Then set the specified profile as default
+    await db.update(mappingProfiles)
+      .set({ isDefault: true })
+      .where(eq(mappingProfiles.id, profileId));
+  }
 }

@@ -484,9 +484,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create import version
       const importVersion = await storage.createImportVersion({
         projectId,
-        version: `Import ${new Date().toISOString().split('T')[0]}`,
-        type: 'schedule',
-        status: 'processing'
+        source: 'schedule',
+        version: 1,
+        notes: `Import ${new Date().toISOString().split('T')[0]}`
       });
       
           // Import normalizer
@@ -499,7 +499,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Map CSV columns to canonical fields
         const rawSceneData: any = {};
-        Object.entries(fieldMappings).forEach(([csvColumn, canonicalField]) => {
+        Object.entries(fieldMappings as Record<string, string>).forEach(([csvColumn, canonicalField]) => {
           rawSceneData[canonicalField] = row[csvColumn];
         });
         
@@ -719,7 +719,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           gag.risk,
           gag.ownerLane,
           '',
-          `"${(gag.decisionLog || '').replace(/"/g, '""')}"`
+          `"${(gag.blockerReason || '').replace(/"/g, '""')}"`
         ].join(','));
       }
       
@@ -785,7 +785,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create new project as template
       const newProject = await storage.createProject({
         title: title || `${originalProject.title} - Copy`,
-        description: originalProject.description
+        timezone: originalProject.timezone
       });
       
       // Copy scenes
@@ -801,7 +801,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           shootDate: null, // Reset dates for template
           pages: scene.pages,
           notes: scene.notes,
-          readiness: 'not_started'
+          readiness: 'not_started',
+          confidence: 'medium',
+          scriptExcerpt: scene.scriptExcerpt
         });
         sceneMapping.set(scene.id, newScene.id);
       }
@@ -821,12 +823,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             status: 'not_started',
             testDate: null,
             packList: gag.packList,
-            decisionLog: 'Template gag - customize as needed',
-            attachments: [],
-            threadId: null,
-            mediaIds: [],
-            checklistGates: gag.checklistGates,
-            defaultTasks: gag.defaultTasks
+            blockerReason: 'Template gag - customize as needed',
+            materialsInHand: false,
+            buildDone: false,
+            testPassed: false,
+            safetyDone: false,
+            packedStaged: false
           });
         }
       }
@@ -845,9 +847,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { extractedData } = req.body;
       
       const results = {
-        scenesCreated: [],
-        calendarEntriesAdded: [],
-        gagsCreated: []
+        scenesCreated: [] as any[],
+        calendarEntriesAdded: [] as any[],
+        gagsCreated: [] as any[]
       };
 
       // Process each document's extracted content
@@ -858,13 +860,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const scene = await storage.createScene({
               projectId,
               number: sceneData.number,
-              description: sceneData.description,
-              location: sceneData.location || '',
+              location: sceneData.location || null,
               unit: '1st Unit', // Default unit
-              pages: '', // Not available from extraction
-              readiness: 'not_ready' as const,
+              pages: null, // Not available from extraction
+              readiness: 'not_started',
+              confidence: 'medium',
               shootDate: null, // Will be set from schedule data
-              notes: `Imported from ${document.type} document`
+              notes: `Imported from ${document.type} document`,
+              scriptExcerpt: null
             });
             results.scenesCreated.push(scene);
 
@@ -874,14 +877,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 projectId,
                 sceneId: scene.id,
                 title: `${sfxReq.toUpperCase()} - Scene ${sceneData.number}`,
-                description: `Special effect required: ${sfxReq}`,
-                category: 'sfx',
-                priority: 'medium' as const,
-                readiness: 'not_ready' as const,
+                category: 'atmo',
+                risk: 'M',
+                ownerLane: 'shop',
+                status: 'not_started',
                 testDate: null,
-                shootDate: null,
-                dueDate: null,
-                notes: `Auto-generated from scene analysis`
+                packList: null,
+                nextMilestone: null,
+                blockerReason: `Auto-generated from scene analysis - ${sfxReq}`,
+                materialsInHand: false,
+                buildDone: false,
+                testPassed: false,
+                safetyDone: false,
+                packedStaged: false
               });
               results.gagsCreated.push(gag);
             }
@@ -903,11 +911,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               
               if (targetScene) {
                 await storage.updateScene(targetScene.id, {
-                  shootDate,
+                  shootDate: new Date(dateEntry.date),
                   unit: dateEntry.unit || targetScene.unit
                 });
                 results.calendarEntriesAdded.push({
-                  date: shootDate,
+                  date: new Date(dateEntry.date).toISOString(),
                   sceneNumber,
                   unit: dateEntry.unit
                 });
