@@ -428,7 +428,7 @@ export default function Scenes() {
       {!filteredScenes?.length && (
         <div className="py-12 bg-card border border-border rounded-lg">
           <div className="px-6">
-            <p className="text-muted-foreground mb-4 text-left">{scenes?.length ? "No scenes match the current filters." : "No scenes found."}</p>
+            <p className="text-muted-foreground mb-4 text-left">{scenes?.length ? "No scenes match the current filters." : "No scenes yet. Import a schedule to populate this list."}</p>
             <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-first-scene">
               <Plus className="w-4 h-4 mr-2" />
               Add First Scene
@@ -621,7 +621,7 @@ FADE OUT.`}
                     )) || (
                       <TableRow>
                         <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                          No gags found for this scene.
+                          No gags on this scene. Add one from a template.
                         </TableCell>
                       </TableRow>
                     )}

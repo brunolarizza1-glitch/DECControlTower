@@ -131,6 +131,21 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
     setIsProcessing(true);
 
     try {
+      // Validate field mappings before preview
+      const availableFieldKeys = AVAILABLE_FIELDS.map(f => f.key);
+      const unknownMappings = Object.values(fieldMappings).filter(mapping => 
+        mapping && !availableFieldKeys.includes(mapping)
+      );
+      
+      if (unknownMappings.length > 0) {
+        toast({
+          title: "Schedule import mapped to unknown columns. Review field mapping.",
+          variant: "destructive"
+        });
+        setIsProcessing(false);
+        return;
+      }
+
       const response = await fetch(`/api/projects/${projectId}/schedule/preview`, {
         method: 'POST',
         headers: {

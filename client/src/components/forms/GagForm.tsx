@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface GagFormProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface GagFormProps {
 }
 
 export function GagForm({ open, onOpenChange }: GagFormProps) {
+  const { toast } = useToast();
   const [status, setStatus] = useState("");
   const [blockerReason, setBlockerReason] = useState("");
   const [showBlockerInput, setShowBlockerInput] = useState(false);
@@ -264,7 +266,7 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
             <h3 className="text-lg font-semibold">Thread</h3>
             <div className="border rounded-lg p-4 bg-muted/50 min-h-[100px]">
               <p className="text-muted-foreground text-sm" data-testid="text-thread-placeholder">
-                Chat thread will appear here
+                No messages yet. Add a note or pin a decision.
               </p>
             </div>
             <div className="flex space-x-2">
@@ -294,7 +296,24 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
             <Button variant="outline" onClick={() => onOpenChange(false)} className="min-h-11" data-testid="button-cancel-gag">
               Cancel
             </Button>
-            <Button className="min-h-11" data-testid="button-save-gag">
+            <Button 
+              className="min-h-11" 
+              data-testid="button-save-gag"
+              onClick={() => {
+                // Validate gates before saving if status is Ready
+                if (status === "ready") {
+                  const allGatesChecked = Object.values(gates).every(gate => gate);
+                  if (!allGatesChecked) {
+                    toast({
+                      title: "Can't mark Ready: one or more gates are incomplete.",
+                      variant: "destructive"
+                    });
+                    return;
+                  }
+                }
+                onOpenChange(false);
+              }}
+            >
               Save Gag
             </Button>
           </div>
