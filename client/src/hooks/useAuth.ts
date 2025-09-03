@@ -5,21 +5,17 @@ export function useAuth() {
   // Initialize user state from localStorage immediately
   const [user, setUser] = useState<User | null>(() => {
     try {
-      const currentUser = getCurrentUser();
-      console.log('useAuth: initial state from localStorage:', currentUser);
-      return currentUser;
+      return getCurrentUser();
     } catch (error) {
-      console.log('useAuth: error reading initial user state:', error);
       return null;
     }
   });
-  const [loading, setLoading] = useState(false); // Set to false since we initialize user state immediately
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     // Only run if user is not already set
     if (!user) {
       const currentUser = getCurrentUser();
-      console.log('useAuth: effect checking localStorage for user:', currentUser);
       if (currentUser) {
         setUser(currentUser);
       }
@@ -29,7 +25,6 @@ export function useAuth() {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'dec_current_user') {
         const newUser = e.newValue ? JSON.parse(e.newValue) : null;
-        console.log('useAuth: localStorage changed, updating user:', newUser);
         setUser(newUser);
       }
     };
@@ -42,17 +37,7 @@ export function useAuth() {
     try {
       const result = await authSignIn(email, password);
       if (result.user) {
-        console.log('useAuth: sign in successful, setting user state');
         setUser(result.user);
-        // Force a slight delay to ensure localStorage is updated
-        setTimeout(() => {
-          const currentUser = getCurrentUser();
-          console.log('useAuth: verifying user in localStorage after signin:', currentUser);
-          if (currentUser && !user) {
-            console.log('useAuth: re-setting user state from localStorage');
-            setUser(currentUser);
-          }
-        }, 100);
       }
       return result;
     } catch (error) {

@@ -50,10 +50,8 @@ export function getCurrentUser(): User | null {
 function setCurrentUser(user: User | null) {
   if (user) {
     localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
-    console.log('Auth: saved current user to localStorage:', user.email);
   } else {
     localStorage.removeItem(CURRENT_USER_KEY);
-    console.log('Auth: removed current user from localStorage');
   }
 }
 

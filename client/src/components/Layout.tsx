@@ -33,7 +33,7 @@ export function Layout({ children }: LayoutProps) {
     queryKey: ["/api/user"],
   });
 
-  // Use Supabase auth user data instead of API user data for display
+  // Use local auth user data for display
   const user = authUser || apiUser;
 
   const { data: projects } = useQuery({
