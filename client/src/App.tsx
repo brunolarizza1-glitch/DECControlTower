@@ -9,6 +9,7 @@ import Scenes from "@/pages/Scenes";
 import Gags from "@/pages/Gags";
 import MyDay from "@/pages/MyDay";
 import Diffs from "@/pages/Diffs";
+import Inspector from "@/pages/Inspector";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/gags" component={Gags} />
       <Route path="/my-day" component={MyDay} />
       <Route path="/diffs" component={Diffs} />
+      <Route path="/inspector" component={Inspector} />
       <Route component={NotFound} />
     </Switch>
   );

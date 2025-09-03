@@ -11,7 +11,8 @@ import {
   type ScriptVersion, type InsertScriptVersion,
   type ParsedScene, type InsertParsedScene,
   type FieldMapping, type InsertFieldMapping,
-  type ScheduleChange, type InsertScheduleChange
+  type ScheduleChange, type InsertScheduleChange,
+  type CanonicalScene, type InsertCanonicalScene
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -85,6 +86,11 @@ export interface IStorage {
   createScheduleChange(change: InsertScheduleChange): Promise<ScheduleChange>;
   acknowledgeScheduleChange(changeId: string, userId: string): Promise<ScheduleChange | undefined>;
   publishScheduleChanges(versionId: string): Promise<void>;
+  
+  // Canonical Scenes
+  getCanonicalScenesByProject(projectId: string): Promise<CanonicalScene[]>;
+  createCanonicalScene(scene: InsertCanonicalScene): Promise<CanonicalScene>;
+  updateCanonicalScene(id: string, updates: Partial<CanonicalScene>): Promise<CanonicalScene | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -101,6 +107,7 @@ export class MemStorage implements IStorage {
   private parsedScenes: Map<string, ParsedScene> = new Map();
   private fieldMappings: Map<string, FieldMapping> = new Map();
   private scheduleChanges: Map<string, ScheduleChange> = new Map();
+  private canonicalScenes: Map<string, CanonicalScene> = new Map();
 
   constructor() {
     this.seedData();
@@ -541,6 +548,44 @@ export class MemStorage implements IStorage {
       const updated = { ...change, published: true };
       this.scheduleChanges.set(change.id, updated);
     }
+  }
+
+  // Canonical Scenes methods
+  async getCanonicalScenesByProject(projectId: string): Promise<CanonicalScene[]> {
+    return Array.from(this.canonicalScenes.values())
+      .filter(scene => scene.projectId === projectId)
+      .sort((a, b) => {
+        // Sort by scene number, handling alphanumeric (27, 27A, 28)
+        const aNum = parseInt(a.sceneNumber);
+        const bNum = parseInt(b.sceneNumber);
+        if (aNum !== bNum) return aNum - bNum;
+        return a.sceneNumber.localeCompare(b.sceneNumber);
+      });
+  }
+
+  async createCanonicalScene(insertScene: InsertCanonicalScene): Promise<CanonicalScene> {
+    const id = randomUUID();
+    const scene: CanonicalScene = {
+      ...insertScene,
+      id,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.canonicalScenes.set(id, scene);
+    return scene;
+  }
+
+  async updateCanonicalScene(id: string, updates: Partial<CanonicalScene>): Promise<CanonicalScene | undefined> {
+    const existing = this.canonicalScenes.get(id);
+    if (!existing) return undefined;
+
+    const updated = { 
+      ...existing, 
+      ...updates, 
+      updatedAt: new Date() 
+    };
+    this.canonicalScenes.set(id, updated);
+    return updated;
   }
 }
 

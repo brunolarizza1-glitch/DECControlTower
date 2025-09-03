@@ -417,17 +417,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: 'processing'
       });
       
-      // Simple change detection - mark everything as "added" for now
-      const changes = parsedData.data.map((row: any, index: number) => {
-        const sceneNumber = row[Object.keys(fieldMappings).find(k => fieldMappings[k] === 'scene_number') || ''] || `Scene ${index + 1}`;
+          // Import normalizer
+      const { normalizeSceneData } = await import('./sceneNormalizer');
+      
+      // Process each row through canonical schema
+      const canonicalScenes = [];
+      for (let index = 0; index < parsedData.data.length; index++) {
+        const row = parsedData.data[index];
         
+        // Map CSV columns to canonical fields
+        const rawSceneData: any = {};
+        Object.entries(fieldMappings).forEach(([csvColumn, canonicalField]) => {
+          rawSceneData[canonicalField] = row[csvColumn];
+        });
+        
+        // Normalize the data
+        const normalized = normalizeSceneData(rawSceneData);
+        
+        // Create canonical scene record
+        const canonicalScene = await storage.createCanonicalScene({
+          projectId,
+          sourceType: 'shooting',
+          originalFilename: `import-${new Date().toISOString().split('T')[0]}.csv`,
+          mappingProfileId: 'csv-default',
+          confidenceScore: 90,
+          ...normalized
+        });
+        
+        canonicalScenes.push(canonicalScene);
+      }
+      
+      // Simple change detection - mark everything as "added" for now
+      const changes = canonicalScenes.map((scene, index) => {
         return {
           id: `change-${index}`,
           type: 'added',
           entityType: 'scene',
-          description: `New scene: ${sceneNumber}`,
+          description: `New scene: ${scene.sceneNumber}`,
           affectedRoles: ['coordinator', 'shop_key', 'rigging_key', 'on_set_key'],
-          newData: row
+          newData: scene
         };
       });
       
@@ -500,6 +528,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(change);
     } catch (error) {
       console.error('Error acknowledging change:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  // Canonical Scenes endpoints
+  app.get("/api/projects/:projectId/canonical-scenes", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const scenes = await storage.getCanonicalScenesByProject(projectId);
+      res.json(scenes);
+    } catch (error) {
+      console.error('Error getting canonical scenes:', error);
       res.status(500).json({ error: 'Internal server error' });
     }
   });

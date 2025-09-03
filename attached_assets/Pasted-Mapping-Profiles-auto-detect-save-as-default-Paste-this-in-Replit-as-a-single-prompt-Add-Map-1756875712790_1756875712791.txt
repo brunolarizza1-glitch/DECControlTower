@@ -1,0 +1,46 @@
+Mapping Profiles (auto-detect + save as default)
+
+Paste this in Replit as a single prompt:
+
+“Add Mapping Profiles for imports (per Project) with auto-detect and ‘Save as default’.
+
+What a Mapping Profile stores:
+	•	source_type = ‘script’ | ‘one_liner’ | ‘shooting’
+	•	column_to_field map (e.g., ‘SCENE’ → scene_number, ‘SLUG’ → scene_slug, ‘PAGES’ → pages_decimal, ‘UNIT’ → unit, ‘SHOOT DATE’ → shoot_date, ‘LOCATION’ → location, ‘BANNER’ → banner)
+	•	date_format (e.g., YYYY-MM-DD, MM/DD/YYYY, DD-MMM-YYYY)
+	•	time_format (e.g., HH:mm, h:mm A)
+	•	delimiter_rules (trim, collapse spaces, convert smart quotes/dashes)
+
+Import Wizard behavior:
+	1.	On file drop, Auto-detect candidate mapping (show confidence badge: High/Med/Low).
+	2.	If this Project has saved profiles for the same source_type, show “Using: One-Liner v2 (auto)” chip with the ability to Switch or Edit.
+	3.	User can adjust the mapping grid (left: file headers, right: Canonical fields).
+	4.	Buttons: Save as default (for this Project + source_type), Apply once, Discard.
+	5.	If no confident match, suggest the closest profile and highlight unmapped columns in amber.
+
+UI requirements:
+	•	Mapping grid with dropdown selectors for each incoming column.
+	•	Confidence tooltip (why it matched: “Header similarity: SLUG → scene_slug”).
+	•	A small preview below (first 5 rows) showing how values will normalize (e.g., PAGES: 1 2/8 → 1.25).
+
+Guardrails:
+	•	Never proceed to import without all required fields for the chosen source_type mapped.
+	•	One-Liner required: scene_number, scene_slug, shoot_date, pages_decimal (can be derived from PAGES).
+	•	Shooting required: scene_number, shoot_date (or Date), shoot_start_time (if present), location (optional but recommended).
+	•	Script required: not column-based; skip mapping grid and go to parser.
+	•	Show an amber banner if an incoming header appears to be a duplicate or ambiguous (e.g., “SCENE NO” and “SCENE #”).
+
+Microcopy:
+	•	Empty state: “Map file columns to Canonical fields. Save this mapping once and we’ll remember it.”
+	•	Save success toast: “Saved as default for One-Liner. We’ll prefill this next time.”
+	•	Missing required: “Map the highlighted fields before continuing.”
+	•	Confidence chip text: High / Medium / Low.
+
+Acceptance checks:
+	•	Dropping a one-liner file shows an auto-mapped grid with a visible confidence chip and a ‘Using: One-Liner v1 (auto)’ label.
+	•	I can change a column mapping, click Save as default, and see ‘Using: One-Liner v2 (auto)’ on the next import.
+	•	The 5-row preview shows normalization (e.g., PAGES 1 2/8 → pages_decimal 1.25).
+	•	If a required field is unmapped, the Continue button is disabled and an amber callout lists what’s missing.
+	•	If header names differ slightly (e.g., ‘SCN’ for scene), the closest profile is suggested and ambiguous columns are highlighted.
+
+Tiny fixture to test (paste as CSV):

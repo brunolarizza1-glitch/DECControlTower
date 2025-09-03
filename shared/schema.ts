@@ -271,3 +271,43 @@ export type InsertFieldMapping = z.infer<typeof insertFieldMappingSchema>;
 // Schedule Change types
 export type ScheduleChange = typeof scheduleChanges.$inferSelect;
 export type InsertScheduleChange = z.infer<typeof insertScheduleChangeSchema>;
+
+// Canonical Scene Schema - used by all imports
+export const canonicalScenes = pgTable('canonical_scenes', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id').notNull().references(() => projects.id),
+  
+  // Core scene fields
+  sceneNumber: text('scene_number').notNull(), // supports letters like 27A
+  sceneSlug: text('scene_slug'), // INT/EXT + Location + TOD
+  unit: text('unit').notNull().default('Main'), // 'Main' by default if blank
+  shootDate: text('shoot_date'), // YYYY-MM-DD, stored in project timezone
+  shootStartTime: text('shoot_start_time'), // HH:MM, optional
+  location: text('location'), // normalized location
+  locationRaw: text('location_raw'), // original location input
+  pagesDecimal: text('pages_decimal'), // decimal representation (0.375 for 3/8)
+  pagesRaw: text('pages_raw'), // original pages string (3/8, 1 2/8, etc.)
+  companyMove: boolean('company_move').default(false),
+  banner: text('banner'), // e.g., 'DAY 3'
+  isOmitted: boolean('is_omitted').default(false),
+  notes: text('notes'),
+  
+  // Import metadata
+  sourceType: text('source_type').notNull(), // 'script' | 'one_liner' | 'shooting'
+  originalFilename: text('original_filename').notNull(),
+  importedAt: timestamp('imported_at').notNull().defaultNow(),
+  mappingProfileId: text('mapping_profile_id'),
+  confidenceScore: integer('confidence_score').notNull().default(85), // 0-100
+  
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+export const insertCanonicalSceneSchema = createInsertSchema(canonicalScenes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type CanonicalScene = typeof canonicalScenes.$inferSelect;
+export type InsertCanonicalScene = z.infer<typeof insertCanonicalSceneSchema>;
