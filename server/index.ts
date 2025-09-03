@@ -57,12 +57,29 @@ app.use((req, res, next) => {
 (async () => {
   const server = await registerRoutes(app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
+    
+    // Log error for debugging
+    console.error(`Error ${status}: ${message}`, {
+      path: req.path,
+      method: req.method,
+      stack: err.stack
+    });
+    
+    // Don't expose internal errors in production
+    const isDevelopment = process.env.NODE_ENV === 'development';
+    const responseMessage = status >= 500 && !isDevelopment 
+      ? 'Internal Server Error' 
+      : message;
+    
+    res.status(status).json({ 
+      error: responseMessage,
+      ...(isDevelopment && { stack: err.stack })
+    });
+    
+    // Don't throw - just log and continue
   });
 
   // importantly only setup vite in development and after
