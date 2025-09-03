@@ -40,12 +40,16 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
         body: JSON.stringify(data),
       });
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       toast({
         title: "Project created",
         description: "Your new project has been created successfully.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      // Auto-select the newly created project
+      if (data?.id) {
+        localStorage.setItem('selectedProjectId', data.id);
+      }
       form.reset();
       onOpenChange(false);
     },

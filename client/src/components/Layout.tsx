@@ -13,7 +13,7 @@ import { useLocation } from "wouter";
 import { ProjectForm } from "./forms/ProjectForm";
 import { UploadScriptWizard } from "./UploadScriptWizard";
 import { ImportScheduleWizard } from "./ImportScheduleWizard";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import decLogo from "@assets/DEC NO BG_1756915140270.png";
 
 interface LayoutProps {
@@ -25,6 +25,7 @@ export function Layout({ children }: LayoutProps) {
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showImportWizard, setShowImportWizard] = useState(false);
   const [showScriptWizard, setShowScriptWizard] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const { signOut, user: authUser } = useAuth();
   const [, setLocation] = useLocation();
 
@@ -39,7 +40,29 @@ export function Layout({ children }: LayoutProps) {
     queryKey: ["/api/projects"],
   });
 
-  const currentProject = Array.isArray(projects) && projects.length > 0 ? projects[0] : null;
+  // Set default project when projects load or when selectedProjectId changes
+  useEffect(() => {
+    if (Array.isArray(projects) && projects.length > 0) {
+      // Try to get stored project from localStorage
+      const stored = localStorage.getItem('selectedProjectId');
+      if (stored && projects.find((p: any) => p.id === stored)) {
+        setSelectedProjectId(stored);
+      } else {
+        // Default to first project and store it
+        setSelectedProjectId(projects[0].id);
+        localStorage.setItem('selectedProjectId', projects[0].id);
+      }
+    }
+  }, [projects]);
+
+  const currentProject = Array.isArray(projects) && selectedProjectId ? 
+    projects.find((p: any) => p.id === selectedProjectId) : 
+    (Array.isArray(projects) && projects.length > 0 ? projects[0] : null);
+
+  const handleProjectSelect = (projectId: string) => {
+    setSelectedProjectId(projectId);
+    localStorage.setItem('selectedProjectId', projectId);
+  };
 
   if (!user) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
@@ -104,10 +127,24 @@ export function Layout({ children }: LayoutProps) {
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 {Array.isArray(projects) ? projects.map((project: any) => (
-                  <DropdownMenuItem key={project.id} data-testid={`project-option-${project.id}`}>
-                    {project.title}
+                  <DropdownMenuItem 
+                    key={project.id} 
+                    onClick={() => handleProjectSelect(project.id)}
+                    className={selectedProjectId === project.id ? "bg-accent" : ""}
+                    data-testid={`project-option-${project.id}`}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span>{project.title}</span>
+                      {selectedProjectId === project.id && (
+                        <span className="text-xs text-muted-foreground ml-2">Current</span>
+                      )}
+                    </div>
                   </DropdownMenuItem>
-                )) : null}
+                )) : (
+                  <DropdownMenuItem disabled>
+                    No projects available
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
 
