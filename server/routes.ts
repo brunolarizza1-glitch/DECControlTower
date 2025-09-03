@@ -14,19 +14,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup Supabase authentication routes
   setupSupabaseAuthRoutes(app);
 
-  // Keep Google Auth routes for backward compatibility (can be removed later)
-  app.get('/auth/google',
-    passport.authenticate('google', { scope: ['profile', 'email'] })
-  );
-
-  app.get('/auth/google/callback',
-    passport.authenticate('google', { 
-      failureRedirect: '/?error=auth_failed&error_description=Google authentication failed'
-    }),
-    (req, res) => {
-      res.redirect('/');
-    }
-  );
+  // Google Auth is handled by Supabase on the frontend
 
   app.get('/auth/logout', (req, res) => {
     req.logout((err) => {
