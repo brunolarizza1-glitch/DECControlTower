@@ -25,12 +25,15 @@ export function Layout({ children }: LayoutProps) {
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showImportWizard, setShowImportWizard] = useState(false);
   const [showScriptWizard, setShowScriptWizard] = useState(false);
-  const { signOut } = useAuth();
+  const { signOut, user: authUser } = useAuth();
   const [, setLocation] = useLocation();
 
-  const { data: user } = useQuery({
+  const { data: apiUser } = useQuery({
     queryKey: ["/api/user"],
   });
+
+  // Use Supabase auth user data instead of API user data for display
+  const user = authUser || apiUser;
 
   const { data: projects } = useQuery({
     queryKey: ["/api/projects"],
