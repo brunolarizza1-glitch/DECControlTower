@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(210, 40%, 96%);
+  --foreground: hsl(224, 71%, 4%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(224, 71%, 4%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(224, 71%, 4%);
+  --primary: hsl(221, 83%, 53%);
+  --primary-foreground: hsl(210, 40%, 98%);
+  --secondary: hsl(210, 40%, 90%);
+  --secondary-foreground: hsl(224, 71%, 4%);
+  --muted: hsl(210, 40%, 96%);
+  --muted-foreground: hsl(215, 13%, 65%);
+  --accent: hsl(210, 40%, 90%);
+  --accent-foreground: hsl(224, 71%, 4%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(210, 40%, 98%);
+  --border: hsl(214, 32%, 91%);
+  --input: hsl(214, 32%, 91%);
+  --ring: hsl(221, 83%, 53%);
+  --success: hsl(142, 76%, 36%);
+  --warning: hsl(43, 96%, 56%);
+  --prep: hsl(271, 91%, 65%);
+  --test: hsl(142, 76%, 36%);
+  --shoot: hsl(25, 95%, 53%);
+  --radius: 8px;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: Menlo, monospace;
+}
+
+.dark {
+  --background: hsl(224, 71%, 4%);
+  --foreground: hsl(210, 40%, 96%);
+  --card: hsl(224, 71%, 8%);
+  --card-foreground: hsl(210, 40%, 96%);
+  --popover: hsl(224, 71%, 8%);
+  --popover-foreground: hsl(210, 40%, 96%);
+  --primary: hsl(221, 83%, 53%);
+  --primary-foreground: hsl(210, 40%, 98%);
+  --secondary: hsl(215, 13%, 15%);
+  --secondary-foreground: hsl(210, 40%, 96%);
+  --muted: hsl(215, 13%, 15%);
+  --muted-foreground: hsl(215, 13%, 65%);
+  --accent: hsl(215, 13%, 15%);
+  --accent-foreground: hsl(210, 40%, 96%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(210, 40%, 98%);
+  --border: hsl(215, 13%, 15%);
+  --input: hsl(215, 13%, 15%);
+  --ring: hsl(221, 83%, 53%);
+  --success: hsl(142, 76%, 36%);
+  --warning: hsl(43, 96%, 56%);
+  --prep: hsl(271, 91%, 65%);
+  --test: hsl(142, 76%, 36%);
+  --shoot: hsl(25, 95%, 53%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  .status-chip {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-sm font-medium;
+  }
+
+  .status-blocked {
+    @apply bg-destructive text-destructive-foreground;
+  }
+
+  .status-progress {
+    @apply text-black;
+    background-color: hsl(var(--warning));
+  }
+
+  .status-ready {
+    @apply text-white;
+    background-color: hsl(var(--success));
+  }
+
+  .status-not-started {
+    @apply bg-muted text-muted-foreground;
+  }
+
+  .status-struck {
+    @apply bg-muted text-muted-foreground line-through;
+  }
+
+  .lane-prep {
+    background-color: hsl(var(--prep) / 0.1);
+    @apply border-l-4;
+    border-left-color: hsl(var(--prep));
+  }
+
+  .lane-test {
+    background-color: hsl(var(--test) / 0.1);
+    @apply border-l-4;
+    border-left-color: hsl(var(--test));
+  }
+
+  .lane-shoot {
+    background-color: hsl(var(--shoot) / 0.1);
+    @apply border-l-4;
+    border-left-color: hsl(var(--shoot));
+  }
+
+  .traffic-light {
+    @apply w-6 h-6 rounded-full border-2 border-white shadow-sm;
+  }
+
+  .traffic-light.red {
+    background-color: hsl(var(--destructive));
+  }
+
+  .traffic-light.amber {
+    background-color: hsl(var(--warning));
+  }
+
+  .traffic-light.green {
+    background-color: hsl(var(--success));
+  }
+
+  .traffic-light.grey {
+    background-color: hsl(var(--muted));
+  }
+
+  .nav-item {
+    @apply flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors duration-200;
+  }
+
+  .nav-item.active {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  .nav-item:not(.active) {
+    @apply text-muted-foreground hover:text-foreground hover:bg-accent;
+  }
+}
+
+@layer utilities {
+  @media (max-width: 768px) {
+    .desktop-nav {
+      display: none;
+    }
+    .mobile-nav {
+      display: flex;
+    }
+    .main-content {
+      padding-bottom: 80px; /* Space for mobile bottom nav */
+    }
+  }
+
+  @media (min-width: 769px) {
+    .desktop-nav {
+      display: flex;
+    }
+    .mobile-nav {
+      display: none;
+    }
+  }
+}

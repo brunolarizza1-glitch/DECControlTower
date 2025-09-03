@@ -1,0 +1,188 @@
+import { sql } from "drizzle-orm";
+import { pgTable, text, varchar, timestamp, boolean, integer, json } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
+  role: text("role").notNull(), // 'coordinator', 'shop_key', 'rigging_key', 'on_set_key'
+  name: text("name").notNull(),
+  avatar: text("avatar"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const projects = pgTable("projects", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  timezone: text("timezone").notNull().default("America/Los_Angeles"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const scenes = pgTable("scenes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  number: text("number").notNull(), // e.g., "27", "27A"
+  shootDate: timestamp("shoot_date"),
+  unit: text("unit"), // A, B, etc.
+  location: text("location"),
+  pages: text("pages"), // e.g., "2-3/8"
+  notes: text("notes"),
+  scriptExcerpt: text("script_excerpt"),
+  confidence: text("confidence").default("high"), // high, medium, low
+  readiness: text("readiness").default("not_started"), // blocked, in_progress, ready, not_started
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const gags = pgTable("gags", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sceneId: varchar("scene_id").notNull(),
+  title: text("title").notNull(),
+  category: text("category").notNull(), // blood, debris, fire, atmo, water, rigging_mech, pyro
+  risk: text("risk").notNull(), // L, M, H
+  ownerLane: text("owner_lane").notNull(), // shop, rigging, on_set
+  status: text("status").default("not_started"), // blocked, in_progress, ready, not_started, struck
+  testDate: timestamp("test_date"),
+  packList: text("pack_list"),
+  nextMilestone: text("next_milestone"),
+  blockerReason: text("blocker_reason"),
+  
+  // Checklist gates
+  materialsInHand: boolean("materials_in_hand").default(false),
+  buildDone: boolean("build_done").default(false),
+  testPassed: boolean("test_passed").default(false),
+  safetyDone: boolean("safety_done").default(false),
+  packedStaged: boolean("packed_staged").default(false),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const tasks = pgTable("tasks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  gagId: varchar("gag_id").notNull(),
+  title: text("title").notNull(),
+  lane: text("lane").notNull(), // shop, rigging, on_set
+  dueDate: timestamp("due_date"),
+  status: text("status").default("not_started"), // blocked, in_progress, ready, not_started
+  blockerReason: text("blocker_reason"),
+  assignedTo: varchar("assigned_to"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const threads = pgTable("threads", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  gagId: varchar("gag_id").notNull(),
+  message: text("message").notNull(),
+  authorId: varchar("author_id").notNull(),
+  isPinned: boolean("is_pinned").default(false),
+  isDecision: boolean("is_decision").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const media = pgTable("media", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  gagId: varchar("gag_id").notNull(),
+  filename: text("filename").notNull(),
+  url: text("url").notNull(),
+  type: text("type").notNull(), // image, video
+  caption: text("caption"),
+  uploaderId: varchar("uploader_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const importVersions = pgTable("import_versions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  source: text("source").notNull(), // schedule, script
+  version: integer("version").notNull(),
+  notes: text("notes"),
+  changesSummary: json("changes_summary"), // array of changes
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const changes = pgTable("changes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  importVersionId: varchar("import_version_id").notNull(),
+  type: text("type").notNull(), // moved, added, cut
+  entityType: text("entity_type").notNull(), // scene, gag
+  entityId: varchar("entity_id"),
+  description: text("description").notNull(),
+  isPublished: boolean("is_published").default(false),
+  acknowledgedBy: json("acknowledged_by").default("[]"), // array of user IDs
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertProjectSchema = createInsertSchema(projects).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSceneSchema = createInsertSchema(scenes).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertGagSchema = createInsertSchema(gags).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTaskSchema = createInsertSchema(tasks).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertThreadSchema = createInsertSchema(threads).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertMediaSchema = createInsertSchema(media).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertImportVersionSchema = createInsertSchema(importVersions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertChangeSchema = createInsertSchema(changes).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type Project = typeof projects.$inferSelect;
+export type InsertProject = z.infer<typeof insertProjectSchema>;
+
+export type Scene = typeof scenes.$inferSelect;
+export type InsertScene = z.infer<typeof insertSceneSchema>;
+
+export type Gag = typeof gags.$inferSelect;
+export type InsertGag = z.infer<typeof insertGagSchema>;
+
+export type Task = typeof tasks.$inferSelect;
+export type InsertTask = z.infer<typeof insertTaskSchema>;
+
+export type Thread = typeof threads.$inferSelect;
+export type InsertThread = z.infer<typeof insertThreadSchema>;
+
+export type Media = typeof media.$inferSelect;
+export type InsertMedia = z.infer<typeof insertMediaSchema>;
+
+export type ImportVersion = typeof importVersions.$inferSelect;
+export type InsertImportVersion = z.infer<typeof insertImportVersionSchema>;
+
+export type Change = typeof changes.$inferSelect;
+export type InsertChange = z.infer<typeof insertChangeSchema>;
