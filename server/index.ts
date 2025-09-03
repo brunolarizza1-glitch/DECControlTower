@@ -3,6 +3,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { checkDatabaseConnection } from "./database";
 import { seedDatabase } from "./seed";
+import { createIndexes } from "./optimize";
 
 const app = express();
 app.use(express.json());
@@ -21,6 +22,13 @@ app.use(express.urlencoded({ extended: false }));
     await seedDatabase();
   } catch (error) {
     console.log('Seeding skipped - database likely already has data');
+  }
+  
+  // Add database indexes for performance
+  try {
+    await createIndexes();
+  } catch (error) {
+    console.log('Index creation skipped');
   }
 })();
 
