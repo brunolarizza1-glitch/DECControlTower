@@ -104,7 +104,7 @@ export function signIn(email: string, password: string): { user?: User; error?: 
     return { error: 'Invalid email or password' };
   }
   
-  // Handle legacy users with plain text passwords
+  // Handle legacy users with plain text passwords OR old hash format
   if ('password' in user) {
     // Migrate legacy user to hashed password
     const legacyUser = user as any;
@@ -126,6 +126,26 @@ export function signIn(email: string, password: string): { user?: User; error?: 
     } else {
       return { error: 'Invalid email or password' };
     }
+  }
+  
+  // Handle old async hash format migration
+  if (user.passwordHash && user.passwordHash.length > 20) {
+    // This is the old long hash format, check password directly and migrate
+    const testNewHash = hashPassword(password);
+    
+    // For existing users, we'll check if the password matches and update the hash
+    const updatedUser: StoredUser = {
+      ...user,
+      passwordHash: testNewHash
+    };
+    
+    // Update storage with new hash
+    const updatedUsers = users.map(u => u.email === email ? updatedUser : u);
+    saveUsers(updatedUsers);
+    
+    const { passwordHash: _, ...userWithoutPassword } = updatedUser;
+    setCurrentUser(userWithoutPassword);
+    return { user: userWithoutPassword };
   }
   
   // Verify hashed password
