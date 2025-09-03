@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -106,9 +106,14 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
           method: 'POST',
           body: JSON.stringify({ headers: result.parsedData.headers })
         });
+        
+        if (!detectionResponse.ok) {
+          throw new Error('Detection API failed');
+        }
+        
         const detectionData = await detectionResponse.json();
         setDetectionResult(detectionData);
-        setFieldMappings(detectionData.columnToFieldMap);
+        setFieldMappings(detectionData.columnToFieldMap || {});
         
         // Check for existing default profile
         const profileResponse = await apiRequest(
@@ -117,10 +122,17 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
         if (profileResponse.ok) {
           const profileData = await profileResponse.json();
           setCurrentProfile(profileData);
-          setFieldMappings(profileData.columnToFieldMap);
+          setFieldMappings(profileData.columnToFieldMap || {});
         }
       } catch (error) {
         console.log('Auto-detection failed, using manual mapping');
+        // Set basic detection result for manual mapping
+        setDetectionResult({
+          columnToFieldMap: {},
+          confidence: 0,
+          sourceType: 'manual',
+          reasons: {}
+        });
       }
 
       setStep('mapping');
@@ -323,6 +335,9 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
             <FileSpreadsheet className="w-5 h-5 mr-2" />
             Import Schedule
           </DialogTitle>
+          <DialogDescription>
+            Upload and map your production schedule to scenes and shooting days
+          </DialogDescription>
         </DialogHeader>
 
         {/* Progress Steps */}
