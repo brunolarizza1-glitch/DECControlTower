@@ -11,6 +11,7 @@ import { Plus, Calendar, User, AlertTriangle } from "lucide-react";
 import { format } from "date-fns";
 import { GagForm } from "@/components/forms/GagForm";
 import { ChecklistGatesForm } from "@/components/forms/ChecklistGatesForm";
+import { GagDetail } from "@/components/GagDetail";
 
 const CATEGORY_COLORS = {
   blood: "bg-red-100 text-red-800",
@@ -34,6 +35,7 @@ export default function Gags() {
   const [ownerFilter, setOwnerFilter] = useState("all");
   const [showGagForm, setShowGagForm] = useState(false);
   const [showGatesForm, setShowGatesForm] = useState(false);
+  const [selectedGag, setSelectedGag] = useState<any>(null);
 
   const { data: gags, isLoading } = useQuery({
     queryKey: ["/api/projects/project-1/gags"],
@@ -136,7 +138,8 @@ export default function Gags() {
           <Card 
             key={gag.id} 
             className="cursor-pointer hover:shadow-md transition-shadow"
-            data-testid={`gag-card-${gag.id}`}
+            onClick={() => setSelectedGag(gag)}
+            data-testid={`card-gag-${gag.id}`}
           >
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
@@ -236,6 +239,7 @@ export default function Gags() {
       
       <GagForm open={showGagForm} onOpenChange={setShowGagForm} />
       <ChecklistGatesForm open={showGatesForm} onOpenChange={setShowGatesForm} />
+      <GagDetail gag={selectedGag} open={!!selectedGag} onOpenChange={() => setSelectedGag(null)} />
     </div>
   );
 }
