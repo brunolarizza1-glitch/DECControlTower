@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TrafficLight } from "@/components/TrafficLight";
 import { StatusType } from "@/lib/types";
 import { format, isSameDay, isWithinInterval, startOfWeek, endOfWeek, isSameMonth, addWeeks } from "date-fns";
-import { Plus, FileText, MessageSquare, Download, Copy, Archive, CheckSquare, MoreHorizontal, Edit, Move, Filter, Calendar } from "lucide-react";
+import { Plus, FileText, MessageSquare, Download, Copy, Archive, CheckSquare, MoreHorizontal, Edit, Move, Filter, Calendar, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SceneForm } from "@/components/forms/SceneForm";
 import { GagForm } from "@/components/forms/GagForm";
@@ -34,6 +34,8 @@ export default function Scenes() {
   const [bulkGagTemplate, setBulkGagTemplate] = useState<string>("");
   const [showArchiveDialog, setShowArchiveDialog] = useState(false);
   const [sceneToArchive, setSceneToArchive] = useState<any>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [sceneToDelete, setSceneToDelete] = useState<any>(null);
   const [unitFilter, setUnitFilter] = useState("all");
   const [readinessFilter, setReadinessFilter] = useState("all");
   const [dateRangeFilter, setDateRangeFilter] = useState("all");
@@ -52,6 +54,22 @@ export default function Scenes() {
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedProjectId}/gags`] });
+    }
+  });
+
+  const deleteSceneMutation = useMutation({
+    mutationFn: (sceneId: string) => apiRequest(`/api/scenes/${sceneId}`, {
+      method: 'DELETE'
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedProjectId}/scenes`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedProjectId}/calendar`] });
+      toast({ title: "Scene deleted", description: "Scene has been permanently removed." });
+      setShowDeleteDialog(false);
+      setSceneToDelete(null);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete scene.", variant: "destructive" });
     }
   });
 
@@ -440,6 +458,18 @@ export default function Scenes() {
                         <Archive className="w-4 h-4 mr-2" />
                         Archive
                       </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSceneToDelete(scene);
+                          setShowDeleteDialog(true);
+                        }}
+                        className="text-destructive" 
+                        data-testid={`button-delete-scene-${scene.id}`}
+                      >
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Delete
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -679,6 +709,31 @@ FADE OUT.`}
               data-testid="button-confirm-archive"
             >
               Archive
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete Scene Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent data-testid="dialog-delete-scene">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center">
+              <Trash2 className="w-5 h-5 mr-2" />
+              Delete Scene?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to permanently delete scene "{sceneToDelete?.number}"? This action cannot be undone and will also delete all associated gags and tasks.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete-scene">Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => deleteSceneMutation.mutate(sceneToDelete?.id)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-delete-scene"
+            >
+              Delete Scene
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
