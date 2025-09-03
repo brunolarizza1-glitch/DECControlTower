@@ -25,9 +25,147 @@ import {
   Save,
   Upload,
   Trash2,
-  Edit
+  Edit,
+  Copy,
+  Archive
 } from "lucide-react";
 import { ROLE_LABELS } from "@/lib/types";
+
+function ProjectActions() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
+  const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ["/api/projects"],
+  });
+
+  // Get currently selected project
+  const selectedProjectId = localStorage.getItem('selectedProjectId');
+  const currentProject = Array.isArray(projects) && selectedProjectId ? 
+    projects.find((p: any) => p.id === selectedProjectId) : 
+    (Array.isArray(projects) && projects.length > 0 ? projects[0] : null);
+
+  const handleDuplicate = () => {
+    if (!currentProject) {
+      toast({
+        title: "No project selected",
+        description: "Please select a project to duplicate",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    toast({
+      title: "Feature coming soon",
+      description: "Project duplication will be available in a future update",
+    });
+    setShowDuplicateDialog(false);
+  };
+
+  const handleArchive = () => {
+    if (!currentProject) {
+      toast({
+        title: "No project selected", 
+        description: "Please select a project to archive",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    toast({
+      title: "Feature coming soon",
+      description: "Project archiving will be available in a future update",
+    });
+    setShowArchiveDialog(false);
+  };
+
+  return (
+    <div className="space-y-4">
+      <h4 className="font-medium">Project Actions</h4>
+      <p className="text-sm text-muted-foreground">
+        Additional actions for the currently selected project.
+      </p>
+      
+      {currentProject ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between p-3 border rounded-lg">
+            <div>
+              <h5 className="font-medium">Current Project: {currentProject.title}</h5>
+              <p className="text-sm text-muted-foreground">
+                Created {new Date(currentProject.createdAt).toLocaleDateString()}
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => setShowDuplicateDialog(true)}
+              data-testid="button-duplicate-project"
+            >
+              <Copy className="w-4 h-4 mr-2" />
+              Duplicate as Template
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowArchiveDialog(true)}
+              data-testid="button-archive-project"
+            >
+              <Archive className="w-4 h-4 mr-2" />
+              Archive Project
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="border rounded-lg p-4 text-center text-muted-foreground">
+          <FileText className="w-8 h-8 mx-auto mb-2" />
+          <p>No project selected</p>
+        </div>
+      )}
+
+      {/* Confirmation dialogs */}
+      {showDuplicateDialog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background border rounded-lg p-6 max-w-md">
+            <h3 className="font-semibold mb-2">Duplicate Project</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Create a copy of "{currentProject?.title}" as a template for new projects?
+            </p>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setShowDuplicateDialog(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleDuplicate}>
+                Duplicate
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showArchiveDialog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background border rounded-lg p-6 max-w-md">
+            <h3 className="font-semibold mb-2">Archive Project</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Archive "{currentProject?.title}"? This will hide it from the main interface but preserve all data.
+            </p>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setShowArchiveDialog(false)}>
+                Cancel
+              </Button>
+              <Button variant="destructive" onClick={handleArchive}>
+                Archive
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function ProjectManagement() {
   const { toast } = useToast();
@@ -731,6 +869,9 @@ export default function Settings() {
                 <>
                   <Separator />
                   <ProjectManagement />
+                  
+                  <Separator />
+                  <ProjectActions />
                 </>
               )}
             </CardContent>

@@ -191,23 +191,6 @@ export default function Calendar() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
           <h2 className="title">Calendar</h2>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" data-testid="button-project-actions">
-                <MoreVertical className="w-4 h-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => setShowDuplicateDialog(true)} data-testid="menu-duplicate-project">
-                <Copy className="w-4 h-4 mr-2" />
-                Duplicate as Template
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setShowArchiveDialog(true)} data-testid="menu-archive-project">
-                <Archive className="w-4 h-4 mr-2" />
-                Archive Project
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           <div className="flex bg-secondary rounded-md">
             <Button
               variant={viewMode === "week" ? "default" : "ghost"}
