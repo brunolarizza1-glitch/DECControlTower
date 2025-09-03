@@ -29,9 +29,22 @@ export class DocumentProcessor {
     try {
       switch (mimeType) {
         case 'application/pdf':
-          // For now, return a helpful message for PDFs
-          // We'll implement PDF parsing in the next iteration
-          return 'PDF processing is currently being set up. Please use DOC, DOCX, or TXT files for now.';
+          const pdfParse = await import('pdf-parse');
+          const pdfResult = await pdfParse.default(file, {
+            // PDF parsing options for better text extraction
+            max: 0, // Parse all pages
+            version: 'v1.10.100' // Use latest PDF version
+          });
+          
+          if (!pdfResult.text || pdfResult.text.trim().length === 0) {
+            throw new Error('PDF appears to be empty or contains no extractable text');
+          }
+          
+          // Clean up common PDF extraction artifacts
+          return pdfResult.text
+            .replace(/\s+/g, ' ')  // Normalize whitespace
+            .replace(/\f/g, '\n')  // Replace form feeds with newlines
+            .trim();
           
         case 'application/msword':
         case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
@@ -189,19 +202,25 @@ export class DocumentProcessor {
   }
 
   private cleanScriptText(text: string): string {
-    // Remove common script formatting artifacts that interfere with parsing
+    // Enhanced cleaning for PDF-extracted text
     let cleaned = text
       // Remove page numbers and headers/footers
       .replace(/^\s*\d+\s*$/gm, '')
       .replace(/^\s*PAGE\s+\d+\s*$/gmi, '')
       .replace(/^\s*\d+\.\s*$/gm, '')
-      // Remove excessive whitespace but preserve line structure
+      // Remove PDF-specific artifacts
+      .replace(/^\s*\f\s*$/gm, '') // Form feed characters
+      .replace(/\s{2,}/g, ' ') // Multiple spaces to single space
+      .replace(/\t+/g, ' ') // Tabs to spaces
+      // Preserve scene structure formatting
       .replace(/\r\n/g, '\n')
       .replace(/\n{3,}/g, '\n\n')
-      // Remove PDF extraction artifacts
-      .replace(/^\s*\f\s*$/gm, '') // Form feed characters
+      // Clean line breaks but preserve paragraphs
       .replace(/\s+\n/g, '\n') // Trailing spaces
-      .replace(/\n\s+/g, '\n'); // Leading spaces on new lines
+      .replace(/\n\s+/g, '\n') // Leading spaces on new lines
+      // Fix common PDF extraction issues with scene headers
+      .replace(/(\b(?:INT|EXT)\.?)\s*\n\s*([A-Z])/g, '$1 $2') // Fix broken scene headers
+      .replace(/([A-Z])\s*\n\s*-\s*(DAY|NIGHT|CONTINUOUS)/g, '$1 - $2'); // Fix broken time indicators
     
     return cleaned;
   }

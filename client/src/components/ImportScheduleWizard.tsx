@@ -64,7 +64,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
-      const allowedTypes = ['.csv', '.xlsx', '.xls'];
+      const allowedTypes = ['.pdf', '.csv', '.xlsx', '.xls'];
       const fileExtension = '.' + selectedFile.name.split('.').pop()?.toLowerCase();
       
       if (allowedTypes.includes(fileExtension)) {
@@ -72,7 +72,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
       } else {
         toast({
           title: "Invalid File Type",
-          description: "Please select a CSV or Excel file (.csv, .xlsx, .xls)",
+          description: "Please select a PDF, CSV, or Excel file (.pdf, .csv, .xlsx, .xls)",
           variant: "destructive"
         });
       }
@@ -358,7 +358,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
               <div className="text-center">
                 <h3 className="text-lg font-semibold mb-2">Upload Schedule File</h3>
                 <p className="text-muted-foreground mb-6">
-                  Upload a CSV or Excel file containing your production schedule
+                  Upload a PDF schedule (recommended) or CSV/Excel file containing your production schedule
                 </p>
 
                 <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 text-center">
@@ -367,7 +367,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
                   <div className="space-y-4">
                     <Input
                       type="file"
-                      accept=".csv,.xlsx,.xls"
+                      accept=".pdf,.csv,.xlsx,.xls"
                       onChange={handleFileSelect}
                       className="max-w-xs mx-auto"
                       data-testid="input-schedule-file"

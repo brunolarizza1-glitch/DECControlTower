@@ -108,7 +108,7 @@ export function UploadScriptWizard({ projectId, isOpen, onClose }: UploadScriptW
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
-      const allowedTypes = ['.fdx', '.fountain', '.pdf'];
+      const allowedTypes = ['.pdf', '.fdx', '.fountain'];
       const fileExt = '.' + selectedFile.name.split('.').pop()?.toLowerCase();
       
       if (allowedTypes.includes(fileExt)) {
@@ -119,7 +119,7 @@ export function UploadScriptWizard({ projectId, isOpen, onClose }: UploadScriptW
       } else {
         toast({
           title: "Invalid File Type",
-          description: "Please upload an FDX, Fountain, or PDF file",
+          description: "Please upload a PDF, FDX, or Fountain file",
           variant: "destructive",
         });
       }
@@ -202,7 +202,7 @@ export function UploadScriptWizard({ projectId, isOpen, onClose }: UploadScriptW
               <div className="text-center">
                 <h3 className="text-lg font-semibold">Upload Script File</h3>
                 <p className="text-muted-foreground">
-                  Upload FDX, Fountain, or PDF scripts for parsing
+                  Upload PDF scripts (recommended) or FDX/Fountain files for parsing
                 </p>
               </div>
 
@@ -216,7 +216,7 @@ export function UploadScriptWizard({ projectId, isOpen, onClose }: UploadScriptW
                     <input
                       id="script-file"
                       type="file"
-                      accept=".fdx,.fountain,.pdf"
+                      accept=".pdf,.fdx,.fountain"
                       onChange={handleFileChange}
                       className="hidden"
                       data-testid="input-script-file"
@@ -227,7 +227,7 @@ export function UploadScriptWizard({ projectId, isOpen, onClose }: UploadScriptW
                         {file ? file.name : "Click to upload or drag and drop"}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Supports FDX, Fountain, and PDF files (Max 10MB)
+                        Supports PDF (recommended), FDX, and Fountain files (Max 10MB)
                       </p>
                     </label>
                   </div>
