@@ -167,6 +167,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/scenes/:id", async (req, res) => {
+    try {
+      await storage.deleteScene(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(404).json({ error: "Scene not found" });
+    }
+  });
+
+  // Clean up scenes without dates
+  app.post("/api/projects/:projectId/scenes/cleanup-null-dates", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const scenes = await storage.getScenesByProject(projectId);
+      let deletedCount = 0;
+      
+      console.log(`Found ${scenes.length} scenes for project ${projectId}`);
+      
+      for (const scene of scenes) {
+        if (!scene.shootDate) {
+          console.log(`Deleting scene ${scene.id} (${scene.number}) - no shoot date`);
+          await storage.deleteScene(scene.id);
+          deletedCount++;
+        } else {
+          console.log(`Keeping scene ${scene.id} (${scene.number}) - has date: ${scene.shootDate}`);
+        }
+      }
+      
+      console.log(`Cleanup complete: deleted ${deletedCount} scenes`);
+      res.json({ deletedCount, message: `Deleted ${deletedCount} scenes without dates` });
+    } catch (error) {
+      console.error('Cleanup error:', error);
+      res.status(500).json({ error: "Failed to cleanup scenes", details: error.message });
+    }
+  });
+
   // Gags
   app.get("/api/scenes/:sceneId/gags", async (req, res) => {
     const gags = await storage.getGagsByScene(req.params.sceneId);

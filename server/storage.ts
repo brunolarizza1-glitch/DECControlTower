@@ -37,6 +37,7 @@ export interface IStorage {
   getScenesByProject(projectId: string): Promise<Scene[]>;
   createScene(scene: InsertScene): Promise<Scene>;
   updateScene(id: string, updates: Partial<Scene>): Promise<Scene | undefined>;
+  deleteScene(id: string): Promise<void>;
   
   // Gags
   getGag(id: string): Promise<Gag | undefined>;
@@ -377,6 +378,10 @@ export class MemStorage implements IStorage {
     const updatedScene = { ...scene, ...updates };
     this.scenes.set(id, updatedScene);
     return updatedScene;
+  }
+
+  async deleteScene(id: string): Promise<void> {
+    this.scenes.delete(id);
   }
 
   // Gag methods
