@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { StatusType, GagCategory } from "@/lib/types";
 import { useState } from "react";
 import { Plus, Calendar, User, AlertTriangle, MoreHorizontal, Filter, Edit, Copy, Archive, Move } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format } from "date-fns";
 import { GagForm } from "@/components/forms/GagForm";
 import { ChecklistGatesForm } from "@/components/forms/ChecklistGatesForm";
@@ -82,72 +83,71 @@ export default function Gags() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-foreground">Gags</h2>
-        <div className="flex items-center space-x-2">
-          <Button onClick={() => setShowGagForm(true)} data-testid="button-add-gag">
-            <Plus className="w-4 h-4 mr-2" />
-            Add Gag
-          </Button>
+        <div className="flex items-center space-x-4">
+          {/* Top-right filters */}
+          <div className="flex items-center space-x-2">
+            <Select value={ownerFilter} onValueChange={setOwnerFilter}>
+              <SelectTrigger className="w-32" data-testid="select-unit-filter">
+                <SelectValue placeholder="Unit" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Units</SelectItem>
+                <SelectItem value="shop">Shop</SelectItem>
+                <SelectItem value="rigging">Rigging</SelectItem>
+                <SelectItem value="on_set">On-Set</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-32" data-testid="select-readiness-filter">
+                <SelectValue placeholder="Readiness" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="not_started">Not Started</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="ready">Ready</SelectItem>
+                <SelectItem value="blocked">Blocked</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select>
+              <SelectTrigger className="w-36" data-testid="select-date-filter">
+                <SelectValue placeholder="Date Range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Dates</SelectItem>
+                <SelectItem value="this_week">This Week</SelectItem>
+                <SelectItem value="next_week">Next Week</SelectItem>
+                <SelectItem value="this_month">This Month</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           
-          {/* Secondary Actions Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" data-testid="button-gag-secondary-actions">
-                <MoreHorizontal className="w-4 h-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setShowGatesForm(true)} data-testid="button-checklist-gates">
-                <Filter className="w-4 h-4 mr-2" />
-                Checklist Gates
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center space-x-2">
+            <Button onClick={() => setShowGagForm(true)} data-testid="button-add-gag">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Gag
+            </Button>
+            
+            {/* Secondary Actions Menu */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" data-testid="button-gag-secondary-actions">
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setShowGatesForm(true)} data-testid="button-checklist-gates">
+                  <Filter className="w-4 h-4 mr-2" />
+                  Checklist Gates
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex items-center space-x-4 mb-6">
-        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-40" data-testid="select-category-filter">
-            <SelectValue placeholder="Category" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            <SelectItem value="blood">Blood</SelectItem>
-            <SelectItem value="debris">Debris</SelectItem>
-            <SelectItem value="fire">Fire</SelectItem>
-            <SelectItem value="atmo">Atmosphere</SelectItem>
-            <SelectItem value="water">Water</SelectItem>
-            <SelectItem value="rigging_mech">Rigging/Mech</SelectItem>
-            <SelectItem value="pyro">Pyro</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-32" data-testid="select-status-filter">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="not_started">Not Started</SelectItem>
-            <SelectItem value="in_progress">In Progress</SelectItem>
-            <SelectItem value="ready">Ready</SelectItem>
-            <SelectItem value="blocked">Blocked</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select value={ownerFilter} onValueChange={setOwnerFilter}>
-          <SelectTrigger className="w-32" data-testid="select-owner-filter">
-            <SelectValue placeholder="Owner" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Owners</SelectItem>
-            <SelectItem value="shop">Shop</SelectItem>
-            <SelectItem value="rigging">Rigging</SelectItem>
-            <SelectItem value="on_set">On-Set</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
 
       {/* Gags Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -281,20 +281,23 @@ export default function Gags() {
 
       {/* Empty State */}
       {!filteredGags.length && (
-        <div className="text-center py-12">
-          <p className="text-muted-foreground mb-4">
-            {Array.isArray(gags) && gags.length ? "No gags match your filters." : "No gags found."}
-          </p>
-          <Button onClick={() => setShowGagForm(true)} data-testid="button-add-first-gag">
-            <Plus className="w-4 h-4 mr-2" />
-            Add First Gag
-          </Button>
+        <div className="py-12 bg-card border border-border rounded-lg">
+          <div className="px-6">
+            <p className="text-muted-foreground mb-4 text-left">
+              {Array.isArray(gags) && gags.length ? "No gags match your filters." : "No gags found."}
+            </p>
+            <Button onClick={() => setShowGagForm(true)} data-testid="button-add-first-gag">
+              <Plus className="w-4 h-4 mr-2" />
+              Add First Gag
+            </Button>
+          </div>
         </div>
       )}
       
       <GagForm open={showGagForm} onOpenChange={setShowGagForm} />
       <ChecklistGatesForm open={showGatesForm} onOpenChange={setShowGatesForm} />
       <GagDetail gag={selectedGag} open={!!selectedGag} onOpenChange={() => setSelectedGag(null)} />
+      
       
       {/* Archive Confirmation Dialog */}
       <AlertDialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>

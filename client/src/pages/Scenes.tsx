@@ -4,7 +4,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TrafficLight } from "@/components/TrafficLight";
 import { StatusType } from "@/lib/types";
 import { format } from "date-fns";
-import { Plus, FileText, MessageSquare, Download, Copy, Archive, CheckSquare, MoreHorizontal, Edit, Move } from "lucide-react";
+import { Plus, FileText, MessageSquare, Download, Copy, Archive, CheckSquare, MoreHorizontal, Edit, Move, Filter, Calendar } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SceneForm } from "@/components/forms/SceneForm";
 import { GagForm } from "@/components/forms/GagForm";
 import { GagTemplateSelector } from "@/components/GagTemplateSelector";
@@ -31,6 +32,9 @@ export default function Scenes() {
   const [bulkGagTemplate, setBulkGagTemplate] = useState<string>("");
   const [showArchiveDialog, setShowArchiveDialog] = useState(false);
   const [sceneToArchive, setSceneToArchive] = useState<any>(null);
+  const [unitFilter, setUnitFilter] = useState("all");
+  const [readinessFilter, setReadinessFilter] = useState("all");
+  const [dateRangeFilter, setDateRangeFilter] = useState("all");
   
   const { toast } = useToast();
   
@@ -181,29 +185,72 @@ export default function Scenes() {
             </Badge>
           )}
         </div>
-        <div className="flex items-center space-x-2">
-          {selectedScenes.size > 0 && (
+        <div className="flex items-center space-x-4">
+          {/* Top-right filters */}
+          <div className="flex items-center space-x-2">
+            <Select value={unitFilter} onValueChange={setUnitFilter}>
+              <SelectTrigger className="w-32" data-testid="select-unit-filter">
+                <SelectValue placeholder="Unit" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Units</SelectItem>
+                <SelectItem value="1st Unit">1st Unit</SelectItem>
+                <SelectItem value="2nd Unit">2nd Unit</SelectItem>
+                <SelectItem value="VFX Unit">VFX Unit</SelectItem>
+                <SelectItem value="Stunt Unit">Stunt Unit</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={readinessFilter} onValueChange={setReadinessFilter}>
+              <SelectTrigger className="w-32" data-testid="select-readiness-filter">
+                <SelectValue placeholder="Readiness" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="not_started">Not Started</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="ready">Ready</SelectItem>
+                <SelectItem value="blocked">Blocked</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={dateRangeFilter} onValueChange={setDateRangeFilter}>
+              <SelectTrigger className="w-36" data-testid="select-date-filter">
+                <SelectValue placeholder="Date Range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Dates</SelectItem>
+                <SelectItem value="this_week">This Week</SelectItem>
+                <SelectItem value="next_week">Next Week</SelectItem>
+                <SelectItem value="this_month">This Month</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            {selectedScenes.size > 0 && (
+              <Button 
+                variant="outline" 
+                onClick={handleBulkCreateGags}
+                data-testid="button-bulk-gags"
+              >
+                <CheckSquare className="w-4 h-4 mr-2" />
+                Bulk Add Gags
+              </Button>
+            )}
             <Button 
               variant="outline" 
-              onClick={handleBulkCreateGags}
-              data-testid="button-bulk-gags"
+              onClick={handleExportCSV}
+              data-testid="button-export-csv"
             >
-              <CheckSquare className="w-4 h-4 mr-2" />
-              Bulk Add Gags
+              <Download className="w-4 h-4 mr-2" />
+              Export CSV
             </Button>
-          )}
-          <Button 
-            variant="outline" 
-            onClick={handleExportCSV}
-            data-testid="button-export-csv"
-          >
-            <Download className="w-4 h-4 mr-2" />
-            Export CSV
-          </Button>
-          <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-scene">
-            <Plus className="w-4 h-4 mr-2" />
-            Add Scene
-          </Button>
+            <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-scene">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Scene
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -224,7 +271,7 @@ export default function Scenes() {
               <TableHead>Unit</TableHead>
               <TableHead>Location</TableHead>
               <TableHead className="w-32">Readiness</TableHead>
-              <TableHead className="w-24">Gags (#)</TableHead>
+              <TableHead className="w-24 text-right">Gags</TableHead>
               <TableHead className="w-12"></TableHead>
             </TableRow>
           </TableHeader>
@@ -248,7 +295,18 @@ export default function Scenes() {
                 <TableCell>
                   <Badge variant="secondary" className="text-xs">{scene.unit || "-"}</Badge>
                 </TableCell>
-                <TableCell className="text-sm">{scene.location || "-"}</TableCell>
+                <TableCell className="text-sm">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="truncate max-w-40">{scene.location || "-"}</div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{scene.location || "No location"}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </TableCell>
                 <TableCell>
                   <TrafficLight 
                     status={scene.readiness as StatusType} 
@@ -256,7 +314,7 @@ export default function Scenes() {
                     showLabel={false}
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-right">
                   <Badge variant="outline" className="text-xs">
                     {getGagsCount(scene.id)}
                   </Badge>
@@ -304,12 +362,14 @@ export default function Scenes() {
 
       {/* Empty State */}
       {!scenes?.length && (
-        <div className="text-center py-12">
-          <p className="text-muted-foreground mb-4">No scenes found.</p>
-          <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-first-scene">
-            <Plus className="w-4 h-4 mr-2" />
-            Add First Scene
-          </Button>
+        <div className="py-12 bg-card border border-border rounded-lg">
+          <div className="px-6">
+            <p className="text-muted-foreground mb-4 text-left">No scenes found.</p>
+            <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-first-scene">
+              <Plus className="w-4 h-4 mr-2" />
+              Add First Scene
+            </Button>
+          </div>
         </div>
       )}
       

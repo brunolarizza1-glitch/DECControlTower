@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusType } from "@/lib/types";
 import { Calendar, Camera, AlertTriangle, CheckCircle2, Eye, Plus, Upload, X } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, isToday, isTomorrow, addDays, isWithinInterval } from "date-fns";
 import { TaskForm } from "@/components/forms/TaskForm";
 import { useState } from "react";
@@ -133,11 +134,25 @@ export default function MyDay() {
       <Card className="hover:shadow-md transition-shadow" data-testid={`task-card-${task.id}`}>
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between">
-            <div>
-              <CardTitle className="text-base">{task.title}</CardTitle>
-              <div className="text-sm text-muted-foreground mt-1">
+            <div className="flex-1 min-w-0">
+              <CardTitle className="text-base text-left">{task.title}</CardTitle>
+              <div className="text-sm text-muted-foreground mt-1 text-left">
                 Scene {scene?.number} • {gag?.title}
               </div>
+              {scene?.location && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="text-xs text-muted-foreground mt-1 truncate max-w-48 text-left">
+                        {scene.location}
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{scene.location}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
             </div>
             <StatusChip status={task.status as StatusType} />
           </div>
@@ -162,13 +177,15 @@ export default function MyDay() {
               </div>
             )}
 
-            <div className="flex items-center space-x-2">
-              <Badge variant="outline" className="text-xs">
-                {gag?.category}
-              </Badge>
-              <Badge variant="outline" className="text-xs">
-                {gag?.ownerLane}
-              </Badge>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <Badge variant="outline" className="text-xs">
+                  {gag?.category}
+                </Badge>
+                <Badge variant="outline" className="text-xs">
+                  {gag?.ownerLane}
+                </Badge>
+              </div>
               {gag?.risk && (
                 <Badge 
                   variant="outline" 
@@ -277,9 +294,11 @@ export default function MyDay() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-8 bg-card border border-border rounded-lg">
-            <CheckCircle2 className="w-12 h-12 text-success mx-auto mb-3" />
-            <p className="text-muted-foreground">No tasks due today! Great work.</p>
+          <div className="py-8 bg-card border border-border rounded-lg">
+            <div className="px-6 flex items-center space-x-3">
+              <CheckCircle2 className="w-12 h-12 text-success flex-shrink-0" />
+              <p className="text-muted-foreground text-left">No tasks due today! Great work.</p>
+            </div>
           </div>
         )}
       </div>
@@ -302,9 +321,11 @@ export default function MyDay() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-8 bg-card border border-border rounded-lg">
-            <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">No upcoming tasks in the next 48 hours.</p>
+          <div className="py-8 bg-card border border-border rounded-lg">
+            <div className="px-6 flex items-center space-x-3">
+              <Calendar className="w-12 h-12 text-muted-foreground flex-shrink-0" />
+              <p className="text-muted-foreground text-left">No upcoming tasks in the next 48 hours.</p>
+            </div>
           </div>
         )}
       </div>
