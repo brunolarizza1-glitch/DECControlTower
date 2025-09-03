@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema } from "@shared/schema";
 import { z } from "zod";
 import { authenticateUser, authorizeProject } from "./auth";
+import { checkHealth } from './health';
 import multer from "multer";
 import path from "path";
 import fs from "fs/promises";
@@ -43,6 +44,13 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Health check endpoint
+  app.get('/api/health', async (req, res) => {
+    const health = await checkHealth();
+    const statusCode = health.status === 'healthy' ? 200 : 503;
+    res.status(statusCode).json(health);
+  });
+
   // Current user endpoint (simulated for MVP)
   app.get("/api/user", authenticateUser, async (req, res) => {
     res.json(req.user);
