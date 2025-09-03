@@ -9,4 +9,10 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 // Create Supabase client for frontend
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    persistSession: true,
+    storageKey: 'sb-auth-token',
+    storage: window.localStorage
+  }
+});

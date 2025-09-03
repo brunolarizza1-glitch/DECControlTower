@@ -122,49 +122,51 @@ export function useAuth() {
   const signOut = async () => {
     console.log('Starting sign out process...');
     
-    // STEP 1: Clear local state immediately (most important)
+    // STEP 1: Clear local state immediately
     setUser(null);
-    localStorage.removeItem('selectedProjectId');
     
-    // STEP 2: Clear all browser storage for this domain
+    // STEP 2: Clear all storage that might contain corrupted tokens
     try {
+      // Clear localStorage completely
       localStorage.clear();
       sessionStorage.clear();
       
-      // Clear IndexedDB storage used by Supabase
-      if (window.indexedDB) {
-        const databases = ['supabase-auth-token'];
-        for (const dbName of databases) {
-          try {
-            indexedDB.deleteDatabase(dbName);
-          } catch (e) {
-            console.log('Could not clear indexedDB:', e);
-          }
-        }
-      }
+      // Clear specific Supabase storage keys
+      const supabaseKeys = [
+        'sb-nuopoxvogyejbnpsmoxo-auth-token',
+        'supabase.auth.token',
+        'sb-auth-token'
+      ];
+      
+      supabaseKeys.forEach(key => {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+      });
+      
+      console.log('Storage cleared successfully');
     } catch (e) {
-      console.log('Storage clearing partially failed:', e);
+      console.log('Storage clearing error:', e);
     }
     
-    // STEP 3: Try Supabase signOut (optional - don't let it block logout)
+    // STEP 3: Try Supabase signOut with timeout (don't let corrupted tokens block this)
     try {
       console.log('Attempting Supabase signOut...');
       const { error } = await Promise.race([
-        supabase.auth.signOut(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 3000))
+        supabase.auth.signOut({ scope: 'local' }), // Only clear local session
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 2000))
       ]);
       
       if (error) {
-        console.log('Supabase signOut had error (but continuing):', error);
+        console.log('Supabase signOut error (continuing anyway):', error);
       } else {
         console.log('Supabase signOut successful');
       }
     } catch (err) {
-      console.log('Supabase signOut failed or timed out (but continuing):', err);
+      console.log('Supabase signOut failed/timeout (continuing anyway):', err);
     }
     
-    console.log('Sign out completed successfully');
-    return { error: null }; // Always return success
+    console.log('Sign out completed');
+    return { error: null };
   };
 
   return {
