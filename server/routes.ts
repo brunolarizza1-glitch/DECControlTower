@@ -1,13 +1,96 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import passport from 'passport';
 import { storage } from "./storage";
 import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema, insertProjectSchema } from "@shared/schema";
 import { z } from "zod";
+import { authenticateUser, authorizeProject } from "./auth";
+import { authenticateUserWithSupabase, setupSupabaseAuthRoutes } from "./supabaseAuth";
 import { checkHealth } from './health';
-import { pdfUpload } from "./pdfUpload";
-import { parseSchedulePDF } from "./aiParser";
+import multer from "multer";
+import path from "path";
+import fs from "fs/promises";
+import { parseScriptFile } from "./scriptParser";
+import { parseScheduleFile } from "./csvParser";
+import { DocumentProcessor } from "./documentProcessor";
+
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: async (req, file, cb) => {
+      const uploadDir = path.join(process.cwd(), 'uploads');
+      try {
+        await fs.mkdir(uploadDir, { recursive: true });
+      } catch (err) {
+        // Directory might already exist
+      }
+      cb(null, uploadDir);
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    },
+  }),
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['.fdx', '.fountain', '.pdf', '.csv', '.xlsx', '.xls', '.doc', '.docx', '.txt'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (allowedTypes.includes(ext)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only FDX, Fountain, PDF, CSV, Excel, DOC, DOCX, and TXT files are allowed'));
+    }
+  },
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup Supabase authentication routes
+  setupSupabaseAuthRoutes(app);
+
+  // Keep Google Auth routes for backward compatibility (can be removed later)
+  app.get('/auth/google',
+    passport.authenticate('google', { scope: ['profile', 'email'] })
+  );
+
+  app.get('/auth/google/callback',
+    passport.authenticate('google', { failureRedirect: '/' }),
+    (req, res) => {
+      res.redirect('/');
+    }
+  );
+
+  app.get('/auth/logout', (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        console.error('Logout error:', err);
+      }
+      // Clear the session completely
+      req.session.destroy((err) => {
+        if (err) {
+          console.error('Session destroy error:', err);
+        }
+        // Clear the cookie
+        res.clearCookie('connect.sid');
+        
+        // Set a cookie to remember the user logged out
+        res.cookie('logged_out', 'true', { 
+          maxAge: 24 * 60 * 60 * 1000, // 24 hours
+          httpOnly: true 
+        });
+        
+        res.redirect('/');
+      });
+    });
+  });
+
+  // Simple login route to clear logout state
+  app.get('/auth/login', (req, res) => {
+    // Clear the logged out cookie
+    res.clearCookie('logged_out');
+    res.redirect('/');
+  });
 
   // Health check endpoint
   app.get('/api/health', async (req, res) => {
@@ -16,10 +99,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(statusCode).json(health);
   });
 
-  // Current user endpoint
-  app.get("/api/user", async (req, res) => {
-    // For now, return a mock user - this will be replaced with proper Supabase auth
-    res.json({ id: '1', name: 'Test User', email: 'test@example.com', role: 'coordinator' });
+  // Current user endpoint - requires real authentication
+  app.get("/api/user", authenticateUserWithSupabase, async (req, res) => {
+    res.json(req.user);
   });
 
   // Projects
@@ -39,7 +121,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/projects/:id", async (req, res) => {
+  app.get("/api/projects/:id", authenticateUser, authorizeProject, async (req, res) => {
     const project = await storage.getProject(req.params.id);
     if (!project) {
       return res.status(404).json({ error: "Project not found" });
@@ -47,8 +129,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(project);
   });
 
-  app.delete("/api/projects/:id", async (req, res) => {
+  app.delete("/api/projects/:id", authenticateUserWithSupabase, async (req, res) => {
     try {
+      // Check if user is coordinator
+      if (req.user?.role !== 'coordinator') {
+        return res.status(403).json({ error: "Only coordinators can delete projects" });
+      }
+
       const project = await storage.getProject(req.params.id);
       if (!project) {
         return res.status(404).json({ error: "Project not found" });
@@ -68,22 +155,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(scenes);
   });
 
-  // Create scene within a specific project
-  app.post("/api/projects/:projectId/scenes", async (req, res) => {
-    try {
-      const { projectId } = req.params;
-      const sceneData = insertSceneSchema.parse({
-        ...req.body,
-        projectId: projectId // Ensure scene is associated with the correct project
-      });
-      const scene = await storage.createScene(sceneData);
-      res.status(201).json(scene);
-    } catch (error) {
-      console.error("Error creating scene:", error);
-      res.status(400).json({ error: "Invalid scene data" });
-    }
-  });
-
   app.get("/api/scenes/:id", async (req, res) => {
     const scene = await storage.getScene(req.params.id);
     if (!scene) {
@@ -97,7 +168,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const sceneData = insertSceneSchema.parse(req.body);
       const scene = await storage.createScene(sceneData);
       res.status(201).json(scene);
-    } catch (error: any) {
+    } catch (error) {
       res.status(400).json({ error: "Invalid scene data" });
     }
   });
@@ -112,42 +183,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(scene);
     } catch (error) {
       res.status(400).json({ error: "Invalid update data" });
-    }
-  });
-
-  app.delete("/api/scenes/:id", async (req, res) => {
-    try {
-      await storage.deleteScene(req.params.id);
-      res.status(204).send();
-    } catch (error) {
-      res.status(404).json({ error: "Scene not found" });
-    }
-  });
-
-  // Clean up scenes without dates
-  app.post("/api/projects/:projectId/scenes/cleanup-null-dates", async (req, res) => {
-    try {
-      const { projectId } = req.params;
-      const scenes = await storage.getScenesByProject(projectId);
-      let deletedCount = 0;
-      
-      console.log(`Found ${scenes.length} scenes for project ${projectId}`);
-      
-      for (const scene of scenes) {
-        if (!scene.shootDate) {
-          console.log(`Deleting scene ${scene.id} (${scene.number}) - no shoot date`);
-          await storage.deleteScene(scene.id);
-          deletedCount++;
-        } else {
-          console.log(`Keeping scene ${scene.id} (${scene.number}) - has date: ${scene.shootDate}`);
-        }
-      }
-      
-      console.log(`Cleanup complete: deleted ${deletedCount} scenes`);
-      res.json({ deletedCount, message: `Deleted ${deletedCount} scenes without dates` });
-    } catch (error: any) {
-      console.error('Cleanup error:', error);
-      res.status(500).json({ error: "Failed to cleanup scenes", details: error?.message });
     }
   });
 
@@ -289,65 +324,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   });
 
-  // AI-powered PDF schedule parsing
-  app.post("/api/projects/:projectId/schedule/ai-parse", pdfUpload.single('pdf'), async (req, res) => {
+  // Script upload and parsing
+  app.post("/api/projects/:projectId/scripts/upload", upload.single('script'), async (req, res) => {
     try {
       if (!req.file) {
-        return res.status(400).json({ error: "No PDF file uploaded" });
+        return res.status(400).json({ error: "No file uploaded" });
       }
       
       const { projectId } = req.params;
+      const { version } = req.body;
       
-      // Parse the PDF using AI
-      const scenes = await parseSchedulePDF(req.file.buffer);
+      if (!version) {
+        return res.status(400).json({ error: "Version is required" });
+      }
       
-      // Create scenes directly in the database
+      // Create script version
+      const scriptVersionData = {
+        projectId,
+        version,
+        filename: req.file.originalname,
+        fileType: path.extname(req.file.originalname).toLowerCase().slice(1),
+        filePath: req.file.path,
+        parsedScenes: null,
+      };
+      
+      const scriptVersion = await storage.createScriptVersion(scriptVersionData);
+      
+      // Parse the script file
+      const parsedScenes = await parseScriptFile(req.file.path, req.file.originalname);
+      
+      // Store parsed scenes
       const createdScenes = [];
-      let scenesCreated = 0;
-      const errors: string[] = [];
-      
-      for (const sceneData of scenes) {
-        try {
-          const scene = await storage.createScene({
-            projectId,
-            number: sceneData.number,
-            location: sceneData.location || '',
-            unit: sceneData.unit || 'Main',
-            shootDate: sceneData.shootDate ? new Date(sceneData.shootDate) : null,
-            pages: sceneData.pages || null,
-            notes: sceneData.notes || `Imported from ${req.file.originalname}`,
-            readiness: 'red'
-          });
-          createdScenes.push(scene);
-          scenesCreated++;
-        } catch (error) {
-          console.error('Error creating scene:', error);
-          errors.push(`Failed to create scene ${sceneData.number}`);
-        }
+      for (const scene of parsedScenes) {
+        const parsedScene = await storage.createParsedScene({
+          ...scene,
+          scriptVersionId: scriptVersion.id,
+        });
+        createdScenes.push(parsedScene);
       }
       
       res.json({
-        success: true,
-        scenesCreated,
-        scenes: createdScenes,
-        errors
+        scriptVersion,
+        parsedScenes: createdScenes,
       });
-    } catch (error: any) {
-      console.error('AI parsing error:', error);
-      
-      // Check for specific OpenAI quota/billing errors
-      if (error.message?.includes('quota') || error.message?.includes('billing') || error.status === 429) {
-        res.status(429).json({ 
-          error: "OpenAI API quota exceeded", 
-          message: "Please top up your OpenAI API credits to continue using AI-powered PDF parsing. Check your billing at https://platform.openai.com/account/billing",
-          details: error.message
-        });
-      } else {
-        res.status(500).json({ 
-          error: "Failed to parse PDF with AI", 
-          details: error instanceof Error ? error.message : 'Unknown error' 
-        });
-      }
+    } catch (error) {
+      console.error('Script upload error:', error);
+      res.status(500).json({ error: 'Failed to upload and parse script' });
     }
   });
   
@@ -414,9 +436,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(calendarData);
   });
 
-  // (Old schedule upload endpoints removed - replaced by AI parsing)
+  // Schedule import endpoints
+  app.post("/api/projects/:projectId/schedule/upload", upload.single('schedule'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+      
+      const { projectId } = req.params;
+      
+      // Parse the schedule file
+      const parsedData = await parseScheduleFile(req.file.path, req.file.originalname);
+      
+      // Return parsed data for field mapping
+      res.json({
+        parsedData: {
+          headers: parsedData.headers,
+          data: parsedData.data,
+          preview: parsedData.data.slice(0, 5)
+        }
+      });
+    } catch (error) {
+      console.error('Schedule upload error:', error);
+      res.status(500).json({ error: 'Failed to upload and parse schedule' });
+    } finally {
+      // Clean up uploaded file
+      if (req.file) {
+        try {
+          await fs.unlink(req.file.path);
+        } catch (cleanupError) {
+          console.error('Error cleaning up file:', cleanupError);
+        }
+      }
+    }
+  });
 
-  // (Old document extraction endpoint removed - replaced by AI parsing)
+  // Enhanced document extraction endpoint
+  app.post("/api/documents/extract", upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const documentProcessor = new DocumentProcessor();
+      const fileBuffer = await fs.readFile(req.file.path);
+      
+      // Process the document
+      const extractedContent = await documentProcessor.processDocument(
+        fileBuffer, 
+        req.file.mimetype, 
+        req.file.originalname
+      );
+
+      res.json(extractedContent);
+    } catch (error) {
+      console.error('Document extraction error:', error);
+      res.status(500).json({ 
+        error: 'Failed to extract content from document',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    } finally {
+      // Clean up uploaded file
+      if (req.file) {
+        try {
+          await fs.unlink(req.file.path);
+        } catch (cleanupError) {
+          console.error('Error cleaning up file:', cleanupError);
+        }
+      }
+    }
+  });
 
   app.get("/api/projects/:projectId/field-mappings", async (req, res) => {
     try {
@@ -911,7 +1000,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Team Management Routes
   
   // Get project members
-  app.get("/api/projects/:projectId/members", async (req, res) => {
+  app.get("/api/projects/:projectId/members", authenticateUserWithSupabase, async (req, res) => {
     try {
       const { projectId } = req.params;
       const members = await storage.getProjectMembers(projectId);
@@ -923,12 +1012,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Invite team member
-  app.post("/api/projects/:projectId/invite", async (req, res) => {
+  app.post("/api/projects/:projectId/invite", authenticateUserWithSupabase, async (req, res) => {
     try {
       const { projectId } = req.params;
       const { email, role, permissions = [] } = req.body;
-      // TODO: Get user from proper authentication
-      const user = { id: '1', role: 'coordinator' }; // Mock user
+      const user = req.user as any;
 
       if (!email || !role) {
         return res.status(400).json({ error: "Email and role are required" });
@@ -960,11 +1048,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Accept invitation
-  app.post("/api/invitations/:token/accept", async (req, res) => {
+  app.post("/api/invitations/:token/accept", authenticateUserWithSupabase, async (req, res) => {
     try {
       const { token } = req.params;
-      // TODO: Get user from proper authentication
-      const user = { id: '1', role: 'coordinator' }; // Mock user
+      const user = req.user as any;
 
       const invitation = await storage.getTeamInvitation(token);
       if (!invitation || invitation.status !== 'pending' || new Date() > invitation.expiresAt) {

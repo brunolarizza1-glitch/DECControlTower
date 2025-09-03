@@ -4,7 +4,6 @@ hidden = [".config", ".git", "generated-icon.png", "node_modules", "dist"]
 
 [nix]
 channel = "stable-24_05"
-packages = ["poppler_utils"]
 
 [deployment]
 deploymentTarget = "autoscale"
@@ -40,3 +39,4 @@ args = "npm run dev"
 waitForPort = 5000
 
 [agent]
+integrations = ["javascript_supabase==1.0.0"]

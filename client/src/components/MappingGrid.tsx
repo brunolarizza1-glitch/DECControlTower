@@ -126,7 +126,7 @@ export function MappingGrid({
               <div className="space-y-1">
                 <p className="font-medium">Detection Quality: {getConfidenceLabel(detectionResult.confidence)}</p>
                 {Object.entries(detectionResult.reasons || {}).map(([column, reason]) => (
-                  <p key={column} className="text-xs">{String(reason)}</p>
+                  <p key={column} className="text-xs">{reason}</p>
                 ))}
               </div>
             </TooltipContent>

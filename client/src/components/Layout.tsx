@@ -12,7 +12,7 @@ import { ROLE_LABELS } from "@/lib/types";
 import { useLocation } from "wouter";
 import { ProjectForm } from "./forms/ProjectForm";
 import { UploadScriptWizard } from "./UploadScriptWizard";
-import { SimplePDFImport } from "./SimplePDFImport";
+import { ImportScheduleWizard } from "./ImportScheduleWizard";
 import { useState, useEffect } from "react";
 import decLogo from "@assets/DEC NO BG_1756915140270.png";
 
@@ -196,16 +196,16 @@ export function Layout({ children }: LayoutProps) {
                   <p className="font-medium" data-testid="text-user-name">{(user as any)?.name}</p>
                   <p className="text-sm text-muted-foreground" data-testid="text-user-email">{(user as any)?.email}</p>
                 </div>
+                <DropdownMenuItem data-testid="button-switch-role">
+                  <UserCog className="w-4 h-4 mr-2" />
+                  Switch Role
+                </DropdownMenuItem>
                 <DropdownMenuItem data-testid="button-settings" onClick={() => setLocation("/settings")}>
                   <Settings className="w-4 h-4 mr-2" />
                   Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem data-testid="button-sign-out" onClick={async () => {
-                  console.log('User clicked sign out');
-                  await signOut();
-                  window.location.href = '/';
-                }}>
+                <DropdownMenuItem data-testid="button-sign-out" onClick={() => signOut()}>
                   <LogOut className="w-4 h-4 mr-2" />
                   Sign Out
                 </DropdownMenuItem>
@@ -229,23 +229,12 @@ export function Layout({ children }: LayoutProps) {
       
       {/* Forms */}
       <ProjectForm open={showProjectForm} onOpenChange={setShowProjectForm} />
-      {currentProject && showImportWizard && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-background border rounded-lg p-6">
-            <div className="flex justify-between items-center mb-4">
-              <div>
-                <h3 className="font-semibold">Import Schedule</h3>
-                <p className="text-sm text-muted-foreground">Importing to: <span className="font-medium text-foreground">{currentProject.title}</span></p>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setShowImportWizard(false)}>×</Button>
-            </div>
-            <SimplePDFImport 
-              projectId={currentProject.id}
-              projectName={currentProject.title}
-              onSuccess={() => setShowImportWizard(false)} 
-            />
-          </div>
-        </div>
+      {currentProject && (
+        <ImportScheduleWizard 
+          projectId={currentProject.id} 
+          open={showImportWizard} 
+          onOpenChange={setShowImportWizard} 
+        />
       )}
       {currentProject && (
         <UploadScriptWizard 

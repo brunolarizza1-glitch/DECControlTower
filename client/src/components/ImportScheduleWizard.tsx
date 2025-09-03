@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -104,35 +104,22 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
       try {
         const detectionResponse = await apiRequest(`/api/projects/${projectId}/mapping/auto-detect`, {
           method: 'POST',
-          body: JSON.stringify({ headers: result.parsedData.headers })
+          body: JSON.stringify({ headers: result.parsedData.headers }),
+          headers: { 'Content-Type': 'application/json' }
         });
-        
-        if (!detectionResponse.ok) {
-          throw new Error('Detection API failed');
-        }
-        
-        const detectionData = await detectionResponse.json();
-        setDetectionResult(detectionData);
-        setFieldMappings(detectionData.columnToFieldMap || {});
+        setDetectionResult(detectionResponse);
+        setFieldMappings(detectionResponse.columnToFieldMap);
         
         // Check for existing default profile
         const profileResponse = await apiRequest(
-          `/api/projects/${projectId}/mapping-profiles/default?sourceType=${detectionData.sourceType}`
+          `/api/projects/${projectId}/mapping-profiles/default?sourceType=${detectionResponse.sourceType}`
         );
-        if (profileResponse.ok) {
-          const profileData = await profileResponse.json();
-          setCurrentProfile(profileData);
-          setFieldMappings(profileData.columnToFieldMap || {});
+        if (profileResponse) {
+          setCurrentProfile(profileResponse);
+          setFieldMappings(profileResponse.columnToFieldMap);
         }
       } catch (error) {
         console.log('Auto-detection failed, using manual mapping');
-        // Set basic detection result for manual mapping
-        setDetectionResult({
-          columnToFieldMap: {},
-          confidence: 0,
-          sourceType: 'manual',
-          reasons: {}
-        });
       }
 
       setStep('mapping');
@@ -187,7 +174,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
       
       const profileName = `${detectionResult.sourceType.replace('_', ' ')} v${nextVersion}`;
       
-      const profileResponse = await apiRequest(`/api/projects/${projectId}/mapping-profiles`, {
+      const profile = await apiRequest(`/api/projects/${projectId}/mapping-profiles`, {
         method: 'POST',
         body: JSON.stringify({
           name: profileName,
@@ -197,7 +184,6 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
           isDefault: false
         })
       });
-      const profile = await profileResponse.json();
       
       // Set as default
       await apiRequest(`/api/projects/${projectId}/mapping-profiles/${profile.id}/set-default`, {
@@ -329,15 +315,12 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col overflow-hidden" data-testid="dialog-import-schedule">
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col" data-testid="dialog-import-schedule">
         <DialogHeader>
           <DialogTitle className="flex items-center">
             <FileSpreadsheet className="w-5 h-5 mr-2" />
             Import Schedule
           </DialogTitle>
-          <DialogDescription>
-            Upload and map your production schedule to scenes and shooting days
-          </DialogDescription>
         </DialogHeader>
 
         {/* Progress Steps */}
@@ -368,7 +351,7 @@ export function ImportScheduleWizard({ open, onOpenChange, projectId }: ImportSc
 
         <Separator />
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-hidden">
           {/* Step 1: Upload */}
           {step === 'upload' && (
             <div className="space-y-6 p-4">

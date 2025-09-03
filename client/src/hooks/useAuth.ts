@@ -1,86 +1,132 @@
-import { createContext, useContext, useState, useEffect, ReactNode, createElement } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { Session, User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 
-interface AuthContextType {
-  session: Session | null;
-  user: User | null;
-  loading: boolean;
-  signInWithGoogle: () => Promise<void>;
-  signOut: () => Promise<void>;
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  avatar?: string | null;
 }
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-}
-
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const user = session?.user ?? null;
+  useEffect(() => {
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        // Try multiple sources for the user's name
+        const googleIdentity = session.user.identities?.find(id => id.provider === 'google');
+        const userName = session.user.user_metadata?.full_name || 
+                        session.user.user_metadata?.name || 
+                        googleIdentity?.identity_data?.full_name ||
+                        googleIdentity?.identity_data?.name ||
+                        session.user.identities?.[0]?.identity_data?.full_name ||
+                        session.user.identities?.[0]?.identity_data?.name ||
+                        session.user.email?.split('@')[0] || 'Unknown';
+        
+        setUser({
+          id: session.user.id,
+          name: userName,
+          email: session.user.email || '',
+          role: 'coordinator', // Default role
+          avatar: session.user.user_metadata?.avatar_url || 
+                 session.user.identities?.[0]?.identity_data?.avatar_url
+        });
+      }
+      setLoading(false);
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (session?.user) {
+          // Try multiple sources for the user's name
+          const googleIdentity = session.user.identities?.find(id => id.provider === 'google');
+          const userName = session.user.user_metadata?.full_name || 
+                          session.user.user_metadata?.name || 
+                          googleIdentity?.identity_data?.full_name ||
+                          googleIdentity?.identity_data?.name ||
+                          session.user.identities?.[0]?.identity_data?.full_name ||
+                          session.user.identities?.[0]?.identity_data?.name ||
+                          session.user.email?.split('@')[0] || 'Unknown';
+          
+          setUser({
+            id: session.user.id,
+            name: userName,
+            email: session.user.email || '',
+            role: 'coordinator', // Default role
+            avatar: session.user.user_metadata?.avatar_url || 
+                   session.user.identities?.[0]?.identity_data?.avatar_url
+          });
+        } else {
+          setUser(null);
+        }
+        setLoading(false);
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const signIn = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    return { error };
+  };
+
+  const signUp = async (email: string, password: string, metadata?: { full_name?: string }) => {
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: metadata,
+        emailRedirectTo: window.location.origin
+      }
+    });
+    return { error };
+  };
 
   const signInWithGoogle = async () => {
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin
+          redirectTo: window.location.origin,
+          skipBrowserRedirect: false,
+          scopes: 'email profile'
         }
       });
       
       if (error) {
         console.error('Google OAuth error:', error);
-        throw error;
+        return { error };
       }
       
-      if (data?.url) {
-        window.open(data.url, '_blank');
-      }
+      // The redirect should happen automatically
+      return { error: null };
     } catch (err) {
       console.error('Google sign-in failed:', err);
-      throw err;
+      return { error: err };
     }
   };
 
   const signOut = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error('Sign out error:', error);
-      }
-    } catch (error) {
-      console.error('Sign out failed:', error);
-    }
+    const { error } = await supabase.auth.signOut();
+    return { error };
   };
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
-
-    const authListener = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setLoading(false);
-    });
-
-    return () => authListener.data.subscription.unsubscribe();
-  }, []);
-
-  const value = {
-    session,
+  return {
     user,
     loading,
+    signIn,
+    signUp,
     signInWithGoogle,
     signOut,
   };
-
-  return createElement(AuthContext.Provider, { value }, children);
 }
