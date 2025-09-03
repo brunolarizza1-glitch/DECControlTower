@@ -7,7 +7,9 @@ import {
   type Thread, type InsertThread,
   type Media, type InsertMedia,
   type ImportVersion, type InsertImportVersion,
-  type Change, type InsertChange
+  type Change, type InsertChange,
+  type ScriptVersion, type InsertScriptVersion,
+  type ParsedScene, type InsertParsedScene
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -61,6 +63,15 @@ export interface IStorage {
   getUnacknowledgedChanges(userId: string): Promise<Change[]>;
   createChange(change: InsertChange): Promise<Change>;
   acknowledgeChange(changeId: string, userId: string): Promise<void>;
+  
+  // Script Versions
+  getScriptVersionsByProject(projectId: string): Promise<ScriptVersion[]>;
+  createScriptVersion(scriptVersion: InsertScriptVersion): Promise<ScriptVersion>;
+  
+  // Parsed Scenes
+  getParsedScenesByVersion(versionId: string): Promise<ParsedScene[]>;
+  createParsedScene(parsedScene: InsertParsedScene): Promise<ParsedScene>;
+  updateParsedScene(id: string, updates: Partial<ParsedScene>): Promise<ParsedScene | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -73,6 +84,8 @@ export class MemStorage implements IStorage {
   private media: Map<string, Media> = new Map();
   private importVersions: Map<string, ImportVersion> = new Map();
   private changes: Map<string, Change> = new Map();
+  private scriptVersions: Map<string, ScriptVersion> = new Map();
+  private parsedScenes: Map<string, ParsedScene> = new Map();
 
   constructor() {
     this.seedData();
@@ -467,6 +480,43 @@ export class MemStorage implements IStorage {
       const updatedChange = { ...change, acknowledgedBy: acknowledged };
       this.changes.set(changeId, updatedChange);
     }
+  }
+
+  // Script Version methods
+  async getScriptVersionsByProject(projectId: string): Promise<ScriptVersion[]> {
+    return Array.from(this.scriptVersions.values())
+      .filter(version => version.projectId === projectId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async createScriptVersion(insertVersion: InsertScriptVersion): Promise<ScriptVersion> {
+    const id = randomUUID();
+    const version: ScriptVersion = { ...insertVersion, id, createdAt: new Date() };
+    this.scriptVersions.set(id, version);
+    return version;
+  }
+
+  // Parsed Scene methods
+  async getParsedScenesByVersion(versionId: string): Promise<ParsedScene[]> {
+    return Array.from(this.parsedScenes.values())
+      .filter(scene => scene.scriptVersionId === versionId)
+      .sort((a, b) => a.sceneNumber.localeCompare(b.sceneNumber));
+  }
+
+  async createParsedScene(insertScene: InsertParsedScene): Promise<ParsedScene> {
+    const id = randomUUID();
+    const scene: ParsedScene = { ...insertScene, id, createdAt: new Date() };
+    this.parsedScenes.set(id, scene);
+    return scene;
+  }
+
+  async updateParsedScene(id: string, updates: Partial<ParsedScene>): Promise<ParsedScene | undefined> {
+    const scene = this.parsedScenes.get(id);
+    if (!scene) return undefined;
+    
+    const updatedScene = { ...scene, ...updates };
+    this.parsedScenes.set(id, updatedScene);
+    return updatedScene;
   }
 }
 

@@ -10,7 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ROLE_LABELS } from "@/lib/types";
 import { ProjectForm } from "./forms/ProjectForm";
 import { ImportVersionForm } from "./forms/ImportVersionForm";
-import { ScriptReferenceForm } from "./forms/ScriptReferenceForm";
+import { UploadScriptWizard } from "./UploadScriptWizard";
 import { useState } from "react";
 
 interface LayoutProps {
@@ -21,7 +21,7 @@ export function Layout({ children }: LayoutProps) {
   const isMobile = useIsMobile();
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showImportForm, setShowImportForm] = useState(false);
-  const [showScriptForm, setShowScriptForm] = useState(false);
+  const [showScriptWizard, setShowScriptWizard] = useState(false);
 
   const { data: user } = useQuery({
     queryKey: ["/api/user"],
@@ -102,7 +102,7 @@ export function Layout({ children }: LayoutProps) {
 
           <div className="flex items-center space-x-4">
             {/* Action Buttons */}
-            <Button variant="secondary" onClick={() => setShowScriptForm(true)} data-testid="button-upload-script">
+            <Button variant="secondary" onClick={() => setShowScriptWizard(true)} data-testid="button-upload-script">
               <Upload className="w-4 h-4 mr-2" />
               Upload Script
             </Button>
@@ -174,7 +174,13 @@ export function Layout({ children }: LayoutProps) {
       {/* Forms */}
       <ProjectForm open={showProjectForm} onOpenChange={setShowProjectForm} />
       <ImportVersionForm open={showImportForm} onOpenChange={setShowImportForm} />
-      <ScriptReferenceForm open={showScriptForm} onOpenChange={setShowScriptForm} />
+      {currentProject && (
+        <UploadScriptWizard 
+          projectId={currentProject.id} 
+          isOpen={showScriptWizard} 
+          onClose={() => setShowScriptWizard(false)} 
+        />
+      )}
     </div>
   );
 }

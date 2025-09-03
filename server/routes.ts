@@ -1,8 +1,43 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema } from "@shared/schema";
+import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema } from "@shared/schema";
 import { z } from "zod";
+import multer from "multer";
+import path from "path";
+import fs from "fs/promises";
+import { parseScriptFile } from "./scriptParser";
+
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: async (req, file, cb) => {
+      const uploadDir = path.join(process.cwd(), 'uploads');
+      try {
+        await fs.mkdir(uploadDir, { recursive: true });
+      } catch (err) {
+        // Directory might already exist
+      }
+      cb(null, uploadDir);
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    },
+  }),
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['.fdx', '.fountain', '.pdf'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (allowedTypes.includes(ext)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only FDX, Fountain, and PDF files are allowed'));
+    }
+  },
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Current user endpoint (simulated for MVP)
@@ -198,6 +233,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const { userId } = req.body;
     await storage.acknowledgeChange(req.params.changeId, userId);
     res.json({ success: true });
+  });
+
+  // Script upload and parsing
+  app.post("/api/projects/:projectId/scripts/upload", upload.single('script'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+      
+      const { projectId } = req.params;
+      const { version } = req.body;
+      
+      if (!version) {
+        return res.status(400).json({ error: "Version is required" });
+      }
+      
+      // Create script version
+      const scriptVersionData = {
+        projectId,
+        version,
+        filename: req.file.originalname,
+        fileType: path.extname(req.file.originalname).toLowerCase().slice(1),
+        filePath: req.file.path,
+        parsedScenes: null,
+      };
+      
+      const scriptVersion = await storage.createScriptVersion(scriptVersionData);
+      
+      // Parse the script file
+      const parsedScenes = await parseScriptFile(req.file.path, req.file.originalname);
+      
+      // Store parsed scenes
+      const createdScenes = [];
+      for (const scene of parsedScenes) {
+        const parsedScene = await storage.createParsedScene({
+          ...scene,
+          scriptVersionId: scriptVersion.id,
+        });
+        createdScenes.push(parsedScene);
+      }
+      
+      res.json({
+        scriptVersion,
+        parsedScenes: createdScenes,
+      });
+    } catch (error) {
+      console.error('Script upload error:', error);
+      res.status(500).json({ error: 'Failed to upload and parse script' });
+    }
+  });
+  
+  app.get("/api/projects/:projectId/scripts", async (req, res) => {
+    try {
+      const scripts = await storage.getScriptVersionsByProject(req.params.projectId);
+      res.json(scripts);
+    } catch (error) {
+      console.error('Error getting script versions:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+  
+  app.get("/api/scripts/:versionId/scenes", async (req, res) => {
+    const scenes = await storage.getParsedScenesByVersion(req.params.versionId);
+    res.json(scenes);
+  });
+  
+  app.patch("/api/parsed-scenes/:id/match", async (req, res) => {
+    try {
+      const { matchedSceneId } = req.body;
+      const updatedScene = await storage.updateParsedScene(req.params.id, {
+        matchedSceneId,
+      });
+      
+      if (!updatedScene) {
+        return res.status(404).json({ error: "Parsed scene not found" });
+      }
+      
+      // If matching to a scene, update the scene's script excerpt
+      if (matchedSceneId) {
+        await storage.updateScene(matchedSceneId, {
+          scriptExcerpt: updatedScene.content,
+        });
+      }
+      
+      res.json(updatedScene);
+    } catch (error) {
+      res.status(400).json({ error: "Failed to match scene" });
+    }
   });
 
   // Calendar data

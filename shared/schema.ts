@@ -37,6 +37,7 @@ export const scenes = pgTable("scenes", {
 
 export const gags = pgTable("gags", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
   sceneId: varchar("scene_id").notNull(),
   title: text("title").notNull(),
   category: text("category").notNull(), // blood, debris, fire, atmo, water, rigging_mech, pyro
@@ -113,6 +114,30 @@ export const changes = pgTable("changes", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const scriptVersions = pgTable("script_versions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectId: varchar("project_id").notNull(),
+  version: text("version").notNull(), // v1, v2, etc.
+  filename: text("filename").notNull(),
+  fileType: text("file_type").notNull(), // fdx, fountain, pdf
+  filePath: text("file_path").notNull(),
+  parsedScenes: json("parsed_scenes"), // array of parsed scene objects
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const parsedScenes = pgTable("parsed_scenes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  scriptVersionId: varchar("script_version_id").notNull(),
+  sceneNumber: text("scene_number").notNull(),
+  sceneHeading: text("scene_heading").notNull(),
+  timeOfDay: text("time_of_day"), // INT./EXT., DAY/NIGHT
+  location: text("location"),
+  content: text("content").notNull(),
+  confidence: text("confidence").default("medium"), // high, medium, low
+  matchedSceneId: varchar("matched_scene_id"), // Reference to scenes table
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -159,6 +184,16 @@ export const insertChangeSchema = createInsertSchema(changes).omit({
   createdAt: true,
 });
 
+export const insertScriptVersionSchema = createInsertSchema(scriptVersions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertParsedSceneSchema = createInsertSchema(parsedScenes).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -186,3 +221,9 @@ export type InsertImportVersion = z.infer<typeof insertImportVersionSchema>;
 
 export type Change = typeof changes.$inferSelect;
 export type InsertChange = z.infer<typeof insertChangeSchema>;
+
+export type ScriptVersion = typeof scriptVersions.$inferSelect;
+export type InsertScriptVersion = z.infer<typeof insertScriptVersionSchema>;
+
+export type ParsedScene = typeof parsedScenes.$inferSelect;
+export type InsertParsedScene = z.infer<typeof insertParsedSceneSchema>;
