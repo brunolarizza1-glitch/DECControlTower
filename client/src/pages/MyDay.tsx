@@ -177,27 +177,13 @@ export default function MyDay() {
               </div>
             )}
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <Badge variant="outline" className="text-xs">
-                  {gag?.category}
-                </Badge>
-                <Badge variant="outline" className="microcopy">
-                  {gag?.ownerLane}
-                </Badge>
-              </div>
-              {gag?.risk && (
-                <Badge 
-                  variant="outline" 
-                  className={`text-xs ${
-                    gag.risk === 'H' ? 'border-red-200 text-red-700' : 
-                    gag.risk === 'M' ? 'border-yellow-200 text-yellow-700' : 
-                    'border-green-200 text-green-700'
-                  }`}
-                >
-                  Risk: {gag.risk}
-                </Badge>
-              )}
+            <div className="flex items-center space-x-2">
+              <Badge variant="outline" className="text-xs">
+                {gag?.category}
+              </Badge>
+              <Badge variant="outline" className="microcopy">
+                {gag?.ownerLane}
+              </Badge>
             </div>
 
             {/* Quick Actions - Mobile Optimized */}

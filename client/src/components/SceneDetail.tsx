@@ -37,9 +37,9 @@ export function SceneDetail({ scene, open, onOpenChange }: SceneDetailProps) {
 
   // Mock data - would come from API
   const sceneGags = [
-    { id: 'gag-1', title: 'Blood Squib Hit', status: 'ready', category: 'blood', ownerLane: 'rigging', testDate: '2024-12-20', nextTask: 'Prep blood packs', attachments: 3 },
-    { id: 'gag-2', title: 'Glass Break', status: 'in_progress', category: 'debris', ownerLane: 'shop', testDate: '2024-12-21', nextTask: 'Score glass panels', attachments: 1 },
-    { id: 'gag-3', title: 'Smoke Effect', status: 'blocked', category: 'atmospheric', ownerLane: 'on_set', testDate: null, nextTask: 'Source fog machine', attachments: 0 }
+    { id: 'gag-1', title: 'Blood Squib Hit', status: 'ready', category: 'blood', ownerLane: 'rigging', testDate: '2024-12-20', nextTask: 'Prep blood packs' },
+    { id: 'gag-2', title: 'Glass Break', status: 'in_progress', category: 'debris', ownerLane: 'shop', testDate: '2024-12-21', nextTask: 'Score glass panels' },
+    { id: 'gag-3', title: 'Smoke Effect', status: 'blocked', category: 'atmospheric', ownerLane: 'on_set', testDate: null, nextTask: 'Source fog machine' }
   ];
 
   const scriptExcerpt = `INT. WAREHOUSE - NIGHT
@@ -113,37 +113,25 @@ THWACK! A blood squib hits his shoulder, spinning him around.`;
               {sceneGags.map((gag) => (
                 <Card key={gag.id} className="cursor-pointer hover:bg-muted/20 transition-colors" onClick={() => {/* TODO: Open Gag Detail */}} data-testid={`card-gag-${gag.id}`}>
                   <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      {/* Left: Title + Owner chip */}
+                    {/* Header: Title • Category • Owner lane chip • Status chip • Next Task primary button */}
+                    <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-3">
                         <h4 className="body-text font-medium">{gag.title}</h4>
+                        <span className="text-muted-foreground">•</span>
+                        <Badge variant="secondary" className="microcopy">
+                          {gag.category}
+                        </Badge>
+                        <span className="text-muted-foreground">•</span>
                         <Badge variant="outline" className="microcopy">
                           {gag.ownerLane?.replace('_', ' ')}
                         </Badge>
-                      </div>
-                      
-                      {/* Middle: Next Task + Test date chip */}
-                      <div className="flex items-center gap-3">
-                        <div className="body-text text-muted-foreground truncate max-w-48">
-                          {gag.nextTask || 'No active task'}
-                        </div>
-                        <DateChip 
-                          label="Test" 
-                          date={gag.testDate ? new Date(gag.testDate) : null} 
-                          onDateChange={(date) => {}} 
-                          variant="test"
-                          className="microcopy"
-                        />
-                      </div>
-                      
-                      {/* Right: Status chip + Attachments count */}
-                      <div className="flex items-center gap-3">
+                        <span className="text-muted-foreground">•</span>
                         <StatusChip status={gag.status as StatusType} />
-                        <Badge variant="secondary" className="microcopy flex items-center gap-1">
-                          <Paperclip className="w-3 h-3" />
-                          {gag.attachments}
-                        </Badge>
                       </div>
+                      
+                      <Button variant="default" size="sm" data-testid={`button-next-task-${gag.id}`}>
+                        {gag.nextTask || 'Assign Task'}
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>

@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { StatusType, GagCategory } from "@/lib/types";
 import { useState } from "react";
-import { Plus, Calendar, User, AlertTriangle, MoreHorizontal, Filter, Edit, Copy, Archive, Move, Paperclip } from "lucide-react";
+import { Plus, Calendar, User, AlertTriangle, MoreHorizontal, Filter, Edit, Copy, Archive, Move } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format } from "date-fns";
 import { GagForm } from "@/components/forms/GagForm";
@@ -27,11 +27,6 @@ const CATEGORY_COLORS = {
   pyro: "bg-red-100 text-red-800",
 };
 
-const RISK_COLORS = {
-  L: "bg-green-100 text-green-800",
-  M: "bg-yellow-100 text-yellow-800", 
-  H: "bg-red-100 text-red-800",
-};
 
 export default function Gags() {
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -159,37 +154,25 @@ export default function Gags() {
             data-testid={`card-gag-${gag.id}`}
           >
             <CardContent className="p-4">
+              {/* Header: Title • Category • Owner lane chip • Status chip • Next Task primary button */}
               <div className="flex items-center justify-between">
-                {/* Left: Title + Owner chip */}
                 <div className="flex items-center gap-3">
-                  <h4 className="body-text font-medium">{gag.title}</h4>
+                  <h4 className="body-text font-medium">{gag.name || gag.title}</h4>
+                  <span className="text-muted-foreground">•</span>
+                  <Badge variant="secondary" className="microcopy">
+                    {gag.type || gag.category}
+                  </Badge>
+                  <span className="text-muted-foreground">•</span>
                   <Badge variant="outline" className="microcopy">
-                    {gag.ownerLane?.replace('_', ' ')}
+                    {gag.ownerLane?.replace('_', ' ') || 'Unassigned'}
                   </Badge>
+                  <span className="text-muted-foreground">•</span>
+                  <StatusChip status={gag.readiness || gag.status as StatusType} />
                 </div>
                 
-                {/* Middle: Next Task + Test date chip */}
-                <div className="flex items-center gap-3">
-                  <div className="body-text text-muted-foreground truncate max-w-48">
-                    {gag.nextMilestone || 'No active task'}
-                  </div>
-                  <DateChip 
-                    label="Test" 
-                    date={gag.testDate ? new Date(gag.testDate) : null} 
-                    onDateChange={(date) => {}} 
-                    variant="test"
-                    className="microcopy"
-                  />
-                </div>
-                
-                {/* Right: Status chip + Attachments count */}
-                <div className="flex items-center gap-3">
-                  <StatusChip status={gag.status as StatusType} />
-                  <Badge variant="secondary" className="microcopy flex items-center gap-1">
-                    <Paperclip className="w-3 h-3" />
-                    {gag.attachments || 0}
-                  </Badge>
-                </div>
+                <Button variant="default" size="sm" data-testid={`button-next-task-${gag.id}`}>
+                  {gag.nextMilestone || gag.nextTask || 'Assign Task'}
+                </Button>
               </div>
             </CardContent>
           </Card>
