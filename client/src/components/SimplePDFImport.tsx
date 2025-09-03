@@ -8,10 +8,11 @@ import { useQueryClient } from "@tanstack/react-query";
 
 interface SimplePDFImportProps {
   projectId: string;
+  projectName?: string;
   onSuccess?: () => void;
 }
 
-export function SimplePDFImport({ projectId, onSuccess }: SimplePDFImportProps) {
+export function SimplePDFImport({ projectId, projectName, onSuccess }: SimplePDFImportProps) {
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
@@ -104,11 +105,11 @@ export function SimplePDFImport({ projectId, onSuccess }: SimplePDFImportProps) 
             await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/calendar`] });
             await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/gags`] });
             
-            console.log(`Successfully created ${scenesCreated} scenes for project: ${projectId}`);
+            console.log(`Successfully created ${scenesCreated} scenes for project: ${projectName || projectId}`);
             
             toast({
               title: "Schedule Imported Successfully",
-              description: `Created ${scenesCreated} scenes from ${file.name}`,
+              description: `Created ${scenesCreated} scenes from ${file.name} for project: ${projectName || 'current project'}`,
             });
           } else {
             throw new Error('No scenes were created successfully');
