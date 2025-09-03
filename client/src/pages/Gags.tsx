@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatusChip } from "@/components/StatusChip";
 import { TrafficLight } from "@/components/TrafficLight";
 import { DateChip } from "@/components/DateChip";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { StatusType, GagCategory } from "@/lib/types";
@@ -38,6 +39,8 @@ export default function Gags() {
   const [showGagForm, setShowGagForm] = useState(false);
   const [showGatesForm, setShowGatesForm] = useState(false);
   const [selectedGag, setSelectedGag] = useState<any>(null);
+  const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+  const [gagToArchive, setGagToArchive] = useState<any>(null);
 
   const { data: gags, isLoading } = useQuery({
     queryKey: ["/api/projects/project-1/gags"],
@@ -184,7 +187,15 @@ export default function Gags() {
                         <Move className="w-4 h-4 mr-2" />
                         Move to Scene
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); }} className="text-destructive" data-testid={`button-archive-gag-${gag.id}`}>
+                      <DropdownMenuItem 
+                        onClick={(e) => { 
+                          e.stopPropagation(); 
+                          setGagToArchive(gag);
+                          setShowArchiveDialog(true);
+                        }} 
+                        className="text-destructive" 
+                        data-testid={`button-archive-gag-${gag.id}`}
+                      >
                         <Archive className="w-4 h-4 mr-2" />
                         Archive
                       </DropdownMenuItem>
@@ -284,6 +295,31 @@ export default function Gags() {
       <GagForm open={showGagForm} onOpenChange={setShowGagForm} />
       <ChecklistGatesForm open={showGatesForm} onOpenChange={setShowGatesForm} />
       <GagDetail gag={selectedGag} open={!!selectedGag} onOpenChange={() => setSelectedGag(null)} />
+      
+      {/* Archive Confirmation Dialog */}
+      <AlertDialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Archive Gag</AlertDialogTitle>
+            <AlertDialogDescription>
+              Archive? You can restore from Project → Archive.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-archive">Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                // TODO: Implement archive functionality
+                setShowArchiveDialog(false);
+                setGagToArchive(null);
+              }}
+              data-testid="button-confirm-archive"
+            >
+              Archive
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { StatusChip } from "@/components/StatusChip";
 import { TrafficLight } from "@/components/TrafficLight";
 import { useState } from "react";
@@ -567,37 +568,25 @@ export default function Calendar() {
       </Dialog>
 
       {/* Archive Project Dialog */}
-      <Dialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>
-        <DialogContent data-testid="dialog-archive-project">
-          <DialogHeader>
-            <DialogTitle className="flex items-center">
-              <Archive className="w-5 h-5 mr-2" />
-              Archive Project
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Are you sure you want to archive this project? The project will be moved to your archived projects list and won't appear in the active project list.
-            </p>
-            <div className="flex space-x-2 pt-4">
-              <Button 
-                variant="outline" 
-                onClick={() => setShowArchiveDialog(false)}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
-              <Button 
-                onClick={handleArchiveProject}
-                className="flex-1"
-                data-testid="button-confirm-archive"
-              >
-                Archive Project
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <AlertDialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Archive Project</AlertDialogTitle>
+            <AlertDialogDescription>
+              Archive? You can restore from Project → Archive.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-archive">Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleArchiveProject}
+              data-testid="button-confirm-archive"
+            >
+              Archive
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Duplicate Project Dialog */}
       <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>

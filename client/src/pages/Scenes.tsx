@@ -12,6 +12,7 @@ import { GAG_TEMPLATES, type GagTemplate } from "@/lib/gagTemplates";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { StatusChip } from "@/components/StatusChip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,8 @@ export default function Scenes() {
   const [selectedScenes, setSelectedScenes] = useState<Set<string>>(new Set());
   const [showBulkGagDialog, setShowBulkGagDialog] = useState(false);
   const [bulkGagTemplate, setBulkGagTemplate] = useState<string>("");
+  const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+  const [sceneToArchive, setSceneToArchive] = useState<any>(null);
   
   const { toast } = useToast();
   
@@ -279,7 +282,14 @@ export default function Scenes() {
                         <Move className="w-4 h-4 mr-2" />
                         Move Date
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive" data-testid={`button-archive-scene-${scene.id}`}>
+                      <DropdownMenuItem 
+                        onClick={() => {
+                          setSceneToArchive(scene);
+                          setShowArchiveDialog(true);
+                        }}
+                        className="text-destructive" 
+                        data-testid={`button-archive-scene-${scene.id}`}
+                      >
                         <Archive className="w-4 h-4 mr-2" />
                         Archive
                       </DropdownMenuItem>
@@ -493,6 +503,31 @@ FADE OUT.`}
           </div>
         </DialogContent>
       </Dialog>
+      
+      {/* Archive Confirmation Dialog */}
+      <AlertDialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Archive Scene</AlertDialogTitle>
+            <AlertDialogDescription>
+              Archive? You can restore from Project → Archive.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-archive">Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                // TODO: Implement archive functionality
+                setShowArchiveDialog(false);
+                setSceneToArchive(null);
+              }}
+              data-testid="button-confirm-archive"
+            >
+              Archive
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
