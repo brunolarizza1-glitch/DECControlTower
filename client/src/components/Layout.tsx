@@ -58,12 +58,12 @@ export function Layout({ children }: LayoutProps) {
             <div className="p-4 border-t border-border">
               <div className="flex items-center space-x-3">
                 <Avatar className="w-8 h-8">
-                  <AvatarImage src={user.avatar || undefined} />
-                  <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                  <AvatarImage src={(user as any)?.avatar || undefined} />
+                  <AvatarFallback>{((user as any)?.name || 'U').split(' ').map((n: string) => n[0]).join('')}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{user.name}</p>
-                  <p className="text-xs text-muted-foreground">{ROLE_LABELS[user.role as keyof typeof ROLE_LABELS]}</p>
+                  <p className="text-sm font-medium text-foreground truncate">{(user as any)?.name || 'User'}</p>
+                  <p className="text-xs text-muted-foreground">{ROLE_LABELS[(user as any)?.role as keyof typeof ROLE_LABELS] || 'User'}</p>
                 </div>
               </div>
             </div>
@@ -187,8 +187,8 @@ export function Layout({ children }: LayoutProps) {
       {currentProject && (
         <ImportScheduleWizard 
           projectId={currentProject.id} 
-          isOpen={showImportWizard} 
-          onClose={() => setShowImportWizard(false)} 
+          open={showImportWizard} 
+          onOpenChange={setShowImportWizard} 
         />
       )}
       {currentProject && (
