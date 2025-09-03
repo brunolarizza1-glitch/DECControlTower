@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema } from "@shared/schema";
 import { z } from "zod";
+import { authenticateUser, authorizeProject } from "./auth";
 import multer from "multer";
 import path from "path";
 import fs from "fs/promises";
@@ -43,9 +44,8 @@ const upload = multer({
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Current user endpoint (simulated for MVP)
-  app.get("/api/user", async (req, res) => {
-    const user = await storage.getUser("user-1");
-    res.json(user);
+  app.get("/api/user", authenticateUser, async (req, res) => {
+    res.json(req.user);
   });
 
   // Projects
@@ -54,7 +54,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(projects);
   });
 
-  app.get("/api/projects/:id", async (req, res) => {
+  app.get("/api/projects/:id", authenticateUser, authorizeProject, async (req, res) => {
     const project = await storage.getProject(req.params.id);
     if (!project) {
       return res.status(404).json({ error: "Project not found" });
