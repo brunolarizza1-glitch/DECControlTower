@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { db } from './database';
 import { users, projects, scenes, gags, tasks } from '@shared/schema';
 

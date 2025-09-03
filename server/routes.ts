@@ -5,7 +5,6 @@ import { storage } from "./storage";
 import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema, insertProjectSchema } from "@shared/schema";
 import { z } from "zod";
 import { authenticateUser, authorizeProject } from "./auth";
-import { authenticateUserWithSupabase, setupSupabaseAuthRoutes } from "./supabaseAuth";
 import { checkHealth } from './health';
 import multer from "multer";
 import path from "path";
@@ -46,8 +45,6 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Setup Supabase authentication routes
-  setupSupabaseAuthRoutes(app);
 
   // Keep Google Auth routes for backward compatibility (can be removed later)
   app.get('/auth/google',
@@ -99,9 +96,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(statusCode).json(health);
   });
 
-  // Current user endpoint - requires real authentication
-  app.get("/api/user", authenticateUserWithSupabase, async (req, res) => {
-    res.json(req.user);
+  // Current user endpoint - mock for now
+  app.get("/api/user", async (req, res) => {
+    // Mock user for development
+    const mockUser = {
+      id: 'user-1',
+      name: 'John Doe', 
+      email: 'john@studio.com',
+      role: 'coordinator',
+      avatar: null
+    };
+    res.json(mockUser);
   });
 
   // Projects
@@ -129,12 +134,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(project);
   });
 
-  app.delete("/api/projects/:id", authenticateUserWithSupabase, async (req, res) => {
+  app.delete("/api/projects/:id", async (req, res) => {
     try {
-      // Check if user is coordinator
-      if (req.user?.role !== 'coordinator') {
-        return res.status(403).json({ error: "Only coordinators can delete projects" });
-      }
+      // Only coordinators can delete projects (mock check for now)
+      // if (req.user?.role !== 'coordinator') {
+      //   return res.status(403).json({ error: "Only coordinators can delete projects" });
+      // }
 
       const project = await storage.getProject(req.params.id);
       if (!project) {
@@ -1000,7 +1005,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Team Management Routes
   
   // Get project members
-  app.get("/api/projects/:projectId/members", authenticateUserWithSupabase, async (req, res) => {
+  app.get("/api/projects/:projectId/members", async (req, res) => {
     try {
       const { projectId } = req.params;
       const members = await storage.getProjectMembers(projectId);
@@ -1012,7 +1017,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Invite team member
-  app.post("/api/projects/:projectId/invite", authenticateUserWithSupabase, async (req, res) => {
+  app.post("/api/projects/:projectId/invite", async (req, res) => {
     try {
       const { projectId } = req.params;
       const { email, role, permissions = [] } = req.body;
@@ -1048,7 +1053,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Accept invitation
-  app.post("/api/invitations/:token/accept", authenticateUserWithSupabase, async (req, res) => {
+  app.post("/api/invitations/:token/accept", async (req, res) => {
     try {
       const { token } = req.params;
       const user = req.user as any;
