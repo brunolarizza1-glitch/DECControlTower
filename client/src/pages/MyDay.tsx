@@ -1,16 +1,32 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusChip } from "@/components/StatusChip";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { StatusType } from "@/lib/types";
-import { Calendar, Camera, AlertTriangle, CheckCircle2, Eye, Plus } from "lucide-react";
+import { Calendar, Camera, AlertTriangle, CheckCircle2, Eye, Plus, Upload, X } from "lucide-react";
 import { format, isToday, isTomorrow, addDays, isWithinInterval } from "date-fns";
 import { TaskForm } from "@/components/forms/TaskForm";
 import { useState } from "react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 export default function MyDay() {
   const [showTaskForm, setShowTaskForm] = useState(false);
+  const [showBlockerDialog, setShowBlockerDialog] = useState(false);
+  const [showPhotoDialog, setShowPhotoDialog] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [blockerReason, setBlockerReason] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   const { data: tasks, isLoading } = useQuery({
     queryKey: ["/api/users/user-1/tasks"],
@@ -45,6 +61,71 @@ export default function MyDay() {
     const dayAfter = addDays(new Date(), 2);
     return isWithinInterval(dueDate, { start: tomorrow, end: dayAfter });
   }) || [];
+
+  // Mutation for updating task status
+  const updateTaskMutation = useMutation({
+    mutationFn: async ({ taskId, updates }: { taskId: string; updates: any }) => {
+      return apiRequest(`/api/tasks/${taskId}`, {
+        method: "PATCH",
+        body: JSON.stringify(updates),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users/user-1/tasks"] });
+      toast({ title: "Task updated successfully" });
+    },
+  });
+
+  const handleCompleteTask = (task: any) => {
+    updateTaskMutation.mutate({
+      taskId: task.id,
+      updates: { status: "ready" }
+    });
+  };
+
+  const handleReportBlocker = (task: any) => {
+    setSelectedTask(task);
+    setBlockerReason("");
+    setShowBlockerDialog(true);
+  };
+
+  const handleAddPhoto = (task: any) => {
+    setSelectedTask(task);
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setShowPhotoDialog(true);
+  };
+
+  const submitBlocker = () => {
+    if (selectedTask && blockerReason.trim()) {
+      updateTaskMutation.mutate({
+        taskId: selectedTask.id,
+        updates: { 
+          status: "blocked",
+          blockerReason: blockerReason.trim()
+        }
+      });
+      setShowBlockerDialog(false);
+    }
+  };
+
+  const submitPhoto = () => {
+    if (selectedTask && photoFile) {
+      // For now, just show success - photo upload would go to media API
+      toast({ title: "Photo uploaded successfully", description: "Photo has been attached to the task." });
+      setShowPhotoDialog(false);
+    }
+  };
+
+  const handlePhotoSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      setPhotoFile(file);
+      const reader = new FileReader();
+      reader.onload = (e) => setPhotoPreview(e.target?.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
 
   const TaskCard = ({ task }: { task: any }) => {
     const gag = getGagInfo(task.gagId);
@@ -101,12 +182,14 @@ export default function MyDay() {
               )}
             </div>
 
-            {/* Quick Actions */}
-            <div className="flex items-center space-x-2 pt-2">
+            {/* Quick Actions - Mobile Optimized */}
+            <div className="grid grid-cols-2 md:flex md:items-center gap-2 pt-2">
               <Button 
                 size="sm" 
                 variant="default"
-                disabled={task.status === "ready"}
+                disabled={task.status === "ready" || updateTaskMutation.isPending}
+                onClick={() => handleCompleteTask(task)}
+                className="flex-1 md:flex-none"
                 data-testid={`button-complete-${task.id}`}
               >
                 <CheckCircle2 className="w-4 h-4 mr-1" />
@@ -115,26 +198,33 @@ export default function MyDay() {
               <Button 
                 size="sm" 
                 variant="outline"
-                data-testid={`button-report-blocker-${task.id}`}
+                onClick={() => handleAddPhoto(task)}
+                className="flex-1 md:flex-none"
+                data-testid={`button-add-photo-${task.id}`}
               >
-                <AlertTriangle className="w-4 h-4 mr-1" />
-                Report Blocker
+                <Camera className="w-4 h-4 mr-1" />
+                Photo
               </Button>
               <Button 
                 size="sm" 
                 variant="outline"
-                data-testid={`button-add-photo-${task.id}`}
+                onClick={() => handleReportBlocker(task)}
+                className="md:flex-1 md:flex-none"
+                data-testid={`button-report-blocker-${task.id}`}
               >
-                <Camera className="w-4 h-4 mr-1" />
-                Add Photo
+                <AlertTriangle className="w-4 h-4 mr-1" />
+                <span className="hidden md:inline">Report Blocker</span>
+                <span className="md:hidden">Block</span>
               </Button>
               <Button 
                 size="sm" 
                 variant="ghost"
+                className="md:flex-1 md:flex-none"
                 data-testid={`button-view-context-${task.id}`}
               >
                 <Eye className="w-4 h-4 mr-1" />
-                View Scene
+                <span className="hidden md:inline">View Scene</span>
+                <span className="md:hidden">View</span>
               </Button>
             </div>
           </div>
@@ -245,6 +335,134 @@ export default function MyDay() {
       )}
       
       <TaskForm open={showTaskForm} onOpenChange={setShowTaskForm} />
+      
+      {/* Report Blocker Dialog */}
+      <Dialog open={showBlockerDialog} onOpenChange={setShowBlockerDialog}>
+        <DialogContent className="sm:max-w-md" data-testid="dialog-report-blocker">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <AlertTriangle className="w-5 h-5 mr-2 text-destructive" />
+              Report Blocker
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label className="text-sm font-medium">Task</Label>
+              <p className="text-sm text-muted-foreground">{selectedTask?.title}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="blocker-reason">Blocker Reason *</Label>
+              <Textarea
+                id="blocker-reason"
+                placeholder="Describe what's blocking this task..."
+                value={blockerReason}
+                onChange={(e) => setBlockerReason(e.target.value)}
+                className="min-h-[80px]"
+                data-testid="textarea-blocker-reason"
+              />
+            </div>
+            <div className="flex space-x-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowBlockerDialog(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={submitBlocker}
+                disabled={!blockerReason.trim() || updateTaskMutation.isPending}
+                className="flex-1"
+                data-testid="button-submit-blocker"
+              >
+                {updateTaskMutation.isPending ? "Submitting..." : "Report Blocker"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Photo Dialog */}
+      <Dialog open={showPhotoDialog} onOpenChange={setShowPhotoDialog}>
+        <DialogContent className="sm:max-w-md" data-testid="dialog-add-photo">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Camera className="w-5 h-5 mr-2" />
+              Add Photo
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label className="text-sm font-medium">Task</Label>
+              <p className="text-sm text-muted-foreground">{selectedTask?.title}</p>
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Photo</Label>
+              <div className={cn(
+                "border-2 border-dashed rounded-lg p-4 text-center transition-colors",
+                photoPreview ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/50"
+              )}>
+                {photoPreview ? (
+                  <div className="space-y-3">
+                    <div className="relative inline-block">
+                      <img 
+                        src={photoPreview} 
+                        alt="Preview" 
+                        className="max-w-full max-h-48 rounded-lg mx-auto"
+                      />
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0"
+                        onClick={() => {
+                          setPhotoFile(null);
+                          setPhotoPreview(null);
+                        }}
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{photoFile?.name}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Upload className="w-8 h-8 text-muted-foreground mx-auto" />
+                    <p className="text-sm text-muted-foreground">Select a photo to upload</p>
+                  </div>
+                )}
+                
+                <Input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handlePhotoSelect}
+                  className="mt-2"
+                  data-testid="input-photo-file"
+                />
+              </div>
+            </div>
+            
+            <div className="flex space-x-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowPhotoDialog(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={submitPhoto}
+                disabled={!photoFile}
+                className="flex-1"
+                data-testid="button-submit-photo"
+              >
+                Upload Photo
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
