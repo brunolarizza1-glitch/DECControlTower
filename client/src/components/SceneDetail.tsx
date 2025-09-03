@@ -110,37 +110,38 @@ THWACK! A blood squib hits his shoulder, spinning him around.`;
           </div>
         </DialogHeader>
 
-        <div className="space-y-6 mt-6">
+        <div className="space-y-8 mt-8">
           
           {/* Zone 2: Gags List */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span className="flex items-center">
-                  <Target className="w-5 h-5 mr-2" />
-                  Scene Gags ({sceneGags.length})
-                </span>
-                <Button variant="outline" size="sm" data-testid="button-add-gag">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Gag
-                </Button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {sceneGags.map((gag) => (
-                  <div key={gag.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/20 cursor-pointer" data-testid={`gag-item-${gag.id}`}>
-                    <div className="flex items-center space-x-3">
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold flex items-center">
+                <Target className="w-5 h-5 mr-2" />
+                Scene Gags ({sceneGags.length})
+              </h3>
+              <Button variant="outline" size="sm" data-testid="button-add-gag">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Gag
+              </Button>
+            </div>
+            
+            <div className="space-y-4">
+              {sceneGags.map((gag, index) => (
+                <div key={gag.id}>
+                  <div className="flex items-center justify-between py-4 hover:bg-muted/30 rounded-lg px-2 cursor-pointer" data-testid={`gag-item-${gag.id}`}>
+                    <div className="flex items-center space-x-4">
                       <StatusChip status={gag.status as StatusType} />
                       <div>
-                        <h4 className="font-medium">{gag.title}</h4>
-                        <div className="flex items-center space-x-4 text-xs text-muted-foreground">
-                          <Badge variant="outline" className="text-xs">
+                        <h4 className="font-medium mb-1">{gag.title}</h4>
+                        <div className="flex items-center space-x-3">
+                          <Badge variant="secondary" className="text-xs px-2 py-1">
                             {gag.category}
                           </Badge>
-                          <span>{gag.ownerLane?.replace('_', ' ')}</span>
+                          <Badge variant="outline" className="text-xs px-2 py-1">
+                            {gag.ownerLane?.replace('_', ' ')}
+                          </Badge>
                           {gag.testDate && (
-                            <span>Test: {format(new Date(gag.testDate), 'MMM d')}</span>
+                            <span className="text-xs text-muted-foreground">Test: {format(new Date(gag.testDate), 'MMM d')}</span>
                           )}
                         </div>
                       </div>
@@ -149,56 +150,61 @@ THWACK! A blood squib hits his shoulder, spinning him around.`;
                       View Details
                     </Button>
                   </div>
-                ))}
-                
-                {sceneGags.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <Target className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                    <p>No gags assigned to this scene</p>
-                    <Button variant="outline" size="sm" className="mt-2">
-                      Add First Gag
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                  {index < sceneGags.length - 1 && <div className="border-t border-muted/30" />}
+                </div>
+              ))}
+              
+              {sceneGags.length === 0 && (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Target className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="mb-3">No gags assigned to this scene</p>
+                  <Button variant="outline" size="sm">
+                    Add First Gag
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
 
+          {/* Subtle divider */}
+          <div className="border-t border-muted/30" />
+          
           {/* Zone 3: Script Excerpt (Collapsible by Default) */}
-          <Card>
+          <div>
             <Collapsible open={!scriptCollapsed} onOpenChange={(open) => setScriptCollapsed(!open)}>
-              <CardHeader>
+              <div className="mb-6">
                 <CollapsibleTrigger asChild>
-                  <Button variant="ghost" className="w-full justify-start p-0 h-auto" data-testid="button-toggle-script">
-                    <CardTitle className="flex items-center justify-between w-full">
-                      <span className="flex items-center">
+                  <Button variant="ghost" className="w-full justify-start p-0 h-auto hover:bg-transparent" data-testid="button-toggle-script">
+                    <div className="flex items-center justify-between w-full">
+                      <h3 className="text-lg font-semibold flex items-center">
                         <FileText className="w-5 h-5 mr-2" />
                         Script Excerpt
-                      </span>
+                      </h3>
                       {scriptCollapsed ? 
                         <ChevronRight className="w-4 h-4" /> : 
                         <ChevronDown className="w-4 h-4" />
                       }
-                    </CardTitle>
+                    </div>
                   </Button>
                 </CollapsibleTrigger>
-              </CardHeader>
+              </div>
+              
               <CollapsibleContent>
-                <CardContent className="pt-0">
-                  <div className="bg-muted/20 p-4 rounded-lg">
+                <div className="space-y-4">
+                  <div className="bg-muted/20 p-6 rounded-lg">
                     <pre className="text-sm leading-relaxed whitespace-pre-wrap font-mono">
                       {scriptExcerpt}
                     </pre>
                   </div>
-                  <div className="flex justify-end mt-4">
+                  <div className="flex justify-end">
                     <Button variant="outline" size="sm">
                       View Full Script
                     </Button>
                   </div>
-                </CardContent>
+                </div>
               </CollapsibleContent>
             </Collapsible>
-          </Card>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

@@ -178,101 +178,103 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 mt-6">
+        <div className="space-y-8 mt-8">
           
           {/* Zone 2: Checklist Gates */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <CheckSquare className="w-5 h-5 mr-2" />
-                Checklist Gates
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                {CHECKLIST_GATES.map((gate) => (
-                  <div key={gate.id} className="flex items-center space-x-3 p-3 border rounded-lg">
-                    <Checkbox
-                      id={gate.id}
-                      checked={checklistGates[gate.id as keyof typeof checklistGates]}
-                      onCheckedChange={() => toggleGate(gate.id)}
-                      data-testid={`checkbox-gate-${gate.id}`}
-                    />
-                    <div className="flex-1">
-                      <label htmlFor={gate.id} className="text-sm font-medium cursor-pointer">
-                        {gate.label}
-                      </label>
-                      <p className="text-xs text-muted-foreground">{gate.description}</p>
-                    </div>
+          <div>
+            <h3 className="text-lg font-semibold flex items-center mb-6">
+              <CheckSquare className="w-5 h-5 mr-2" />
+              Checklist Gates
+            </h3>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+              {CHECKLIST_GATES.map((gate) => (
+                <div key={gate.id} className="flex items-center space-x-3 p-4 bg-muted/20 rounded-lg">
+                  <Checkbox
+                    id={gate.id}
+                    checked={checklistGates[gate.id as keyof typeof checklistGates]}
+                    onCheckedChange={() => toggleGate(gate.id)}
+                    data-testid={`checkbox-gate-${gate.id}`}
+                  />
+                  <div className="flex-1">
+                    <label htmlFor={gate.id} className="text-sm font-medium cursor-pointer">
+                      {gate.label}
+                    </label>
+                    <p className="text-xs text-muted-foreground mt-1">{gate.description}</p>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                </div>
+              ))}
+            </div>
+          </div>
 
+          {/* Subtle divider */}
+          <div className="border-t border-muted/30" />
+          
           {/* Zone 3: Next Task Card (Single Prominent Button) */}
           {nextTask && (
-            <Card className="border-primary/20 bg-primary/5">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-primary">Next Task</h3>
-                    <p className="text-muted-foreground mb-2">{nextTask.title}</p>
-                    <div className="flex items-center text-sm text-muted-foreground">
-                      <User className="w-3 h-3 mr-1" />
-                      {nextTask.assignee}
-                    </div>
-                  </div>
-                  <Button 
-                    size="lg" 
-                    onClick={() => toggleTask(nextTask.id)}
-                    className="h-14 px-8"
-                    data-testid="button-complete-next-task"
-                  >
-                    <Check className="w-5 h-5 mr-2" />
-                    Mark Complete
-                  </Button>
+            <div className="bg-primary/5 p-6 rounded-lg">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-primary mb-2">Next Task</h3>
+                  <p className="text-foreground mb-3">{nextTask.title}</p>
+                  <Badge variant="outline" className="text-xs">
+                    <User className="w-3 h-3 mr-1" />
+                    {nextTask.assignee}
+                  </Badge>
                 </div>
-              </CardContent>
-            </Card>
+                <Button 
+                  size="lg" 
+                  onClick={() => toggleTask(nextTask.id)}
+                  className="h-14 px-8"
+                  data-testid="button-complete-next-task"
+                >
+                  <Check className="w-5 h-5 mr-2" />
+                  Mark Complete
+                </Button>
+              </div>
+            </div>
           )}
 
           {/* Blocker Field (appears when status is red) */}
           {gag.status === 'red' && (
-            <Card className="border-red-200 bg-red-50">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-red-800 flex items-center">
+            <>
+              <div className="border-t border-muted/30" />
+              <div className="bg-red-50 p-6 rounded-lg">
+                <h3 className="text-lg font-semibold text-red-800 flex items-center mb-4">
                   <AlertTriangle className="w-5 h-5 mr-2" />
                   Blocker Details
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+                </h3>
                 <Textarea
                   placeholder="Describe what's blocking progress..."
                   value={blocker}
                   onChange={(e) => setBlocker(e.target.value)}
-                  className="border-red-200 focus:border-red-400"
+                  className="border-red-200 focus:border-red-400 bg-white"
                   data-testid="textarea-blocker"
                 />
-              </CardContent>
-            </Card>
+              </div>
+            </>
           )}
 
+          {/* Subtle divider */}
+          <div className="border-t border-muted/30" />
+          
           {/* Zone 4: Tasks List */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span className="flex items-center">
-                    <CheckSquare className="w-5 h-5 mr-2" />
-                    Tasks
-                  </span>
-                  <Badge variant="outline">{tasks.filter(t => !t.completed).length} pending</Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {tasks.map((task) => (
-                  <div key={task.id} className="flex items-center justify-between p-2 rounded-lg border">
-                    <div className="flex items-center space-x-3">
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold flex items-center">
+                <CheckSquare className="w-5 h-5 mr-2" />
+                Tasks
+              </h3>
+              <Badge variant="secondary" className="px-3 py-1">
+                {tasks.filter(t => !t.completed).length} pending
+              </Badge>
+            </div>
+            
+            <div className="space-y-3">
+              {tasks.map((task, index) => (
+                <div key={task.id}>
+                  <div className="flex items-center justify-between py-3">
+                    <div className="flex items-center space-x-4">
                       <Button
                         size="sm"
                         variant={task.completed ? "default" : "outline"}
@@ -282,44 +284,46 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
                         {task.completed ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
                       </Button>
                       <div className={task.completed ? "line-through text-muted-foreground" : ""}>
-                        <div className="font-medium text-sm">{task.title}</div>
-                        <div className="text-xs text-muted-foreground flex items-center">
+                        <div className="font-medium text-sm mb-1">{task.title}</div>
+                        <Badge variant="outline" className="text-xs">
                           <User className="w-3 h-3 mr-1" />
                           {task.assignee}
-                        </div>
+                        </Badge>
                       </div>
                     </div>
                   </div>
-                ))}
-                
-                {/* Add Task */}
-                <div className="flex space-x-2 pt-2 border-t">
-                  <Input
-                    placeholder="Add new task..."
-                    value={newTask}
-                    onChange={(e) => setNewTask(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && addTask()}
-                    data-testid="input-new-task"
-                  />
-                  <Button onClick={addTask} size="sm" data-testid="button-add-task">
-                    <Plus className="w-4 h-4" />
-                  </Button>
+                  {index < tasks.length - 1 && <div className="border-t border-muted/20" />}
                 </div>
-              </CardContent>
-            </Card>
+              ))}
+              
+              {/* Add Task */}
+              <div className="flex space-x-2 pt-4 border-t border-muted/30">
+                <Input
+                  placeholder="Add new task..."
+                  value={newTask}
+                  onChange={(e) => setNewTask(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && addTask()}
+                  data-testid="input-new-task"
+                />
+                <Button onClick={addTask} size="sm" data-testid="button-add-task">
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
 
+          {/* Subtle divider */}
+          <div className="border-t border-muted/30" />
+          
           {/* Zone 5: Thread & Pinned */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span className="flex items-center">
-                    <MessageSquare className="w-5 h-5 mr-2" />
-                    Thread
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div>
+              <h3 className="text-lg font-semibold flex items-center mb-6">
+                <MessageSquare className="w-5 h-5 mr-2" />
+                Thread
+              </h3>
+              
+              <div className="space-y-4">
                 {/* Sample thread messages */}
                 <div className="space-y-3 max-h-48 overflow-y-auto">
                   <div className="p-3 bg-muted/20 rounded-lg">
@@ -351,28 +355,27 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
                     Send
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span className="flex items-center">
-                    <Pin className="w-5 h-5 mr-2" />
-                    Pinned & Decisions
-                  </span>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => setShowDecisionForm(!showDecisionForm)}
-                    data-testid="button-add-decision"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add
-                  </Button>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
+            <div>
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-lg font-semibold flex items-center">
+                  <Pin className="w-5 h-5 mr-2" />
+                  Pinned & Decisions
+                </h3>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setShowDecisionForm(!showDecisionForm)}
+                  data-testid="button-add-decision"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add
+                </Button>
+              </div>
+              
+              <div className="space-y-3">
                 {showDecisionForm && (
                   <div className="p-4 bg-muted/20 rounded-lg border-2 border-dashed">
                     <Textarea 
@@ -429,25 +432,27 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
                     </div>
                   )}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </div>
 
+          {/* Subtle divider */}
+          <div className="border-t border-muted/30" />
+
           {/* Zone 6: Media Grid */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span className="flex items-center">
-                  <Camera className="w-5 h-5 mr-2" />
-                  Media Gallery
-                </span>
-                <Button variant="outline" size="sm" data-testid="button-upload-media">
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload
-                </Button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold flex items-center">
+                <Camera className="w-5 h-5 mr-2" />
+                Media Gallery
+              </h3>
+              <Button variant="outline" size="sm" data-testid="button-upload-media">
+                <Upload className="w-4 h-4 mr-2" />
+                Upload
+              </Button>
+            </div>
+            
+            <div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 {mediaFiles.map((file) => (
                   <div key={file.id} className="relative group">
@@ -479,11 +484,11 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
               </div>
               
               {/* Pack List */}
-              <div className="mt-6 pt-6 border-t">
-                <div className="flex items-center mb-3">
+              <div className="mt-8 pt-6 border-t border-muted/30">
+                <h4 className="font-medium flex items-center mb-4">
                   <Package className="w-4 h-4 mr-2" />
-                  <span className="font-medium text-sm">Pack List</span>
-                </div>
+                  Pack List
+                </h4>
                 <Textarea
                   placeholder="List all items needed on set..."
                   value={packList}
@@ -493,8 +498,8 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
                   data-testid="textarea-pack-list"
                 />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
