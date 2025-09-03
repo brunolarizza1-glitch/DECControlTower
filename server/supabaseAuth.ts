@@ -11,26 +11,14 @@ declare global {
   }
 }
 
-// Supabase authentication middleware
+// Supabase authentication middleware - NO FALLBACKS
 export async function authenticateUserWithSupabase(req: Request, res: Response, next: NextFunction) {
   try {
     // Get the Authorization header
     const authHeader = req.headers.authorization;
     
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      // No auth header, check if we have a session cookie or fall back to dev user
-      if (req.cookies && req.cookies.logged_out === 'true') {
-        return res.status(401).json({ error: 'Not authenticated' });
-      }
-      
-      // Fall back to development user for now
-      const user = await storage.getUserByUsername('johndoe');
-      if (user) {
-        req.user = user;
-      } else {
-        req.user = { id: 'anonymous', role: 'coordinator', name: 'Anonymous User' };
-      }
-      return next();
+      return res.status(401).json({ error: 'Authentication required' });
     }
 
     // Extract the token from the Bearer header
@@ -62,14 +50,7 @@ export async function authenticateUserWithSupabase(req: Request, res: Response, 
     next();
   } catch (error) {
     console.error('Supabase auth error:', error);
-    // Fall back to development user in case of error
-    const user = await storage.getUserByUsername('johndoe');
-    if (user) {
-      req.user = user;
-    } else {
-      req.user = { id: 'anonymous', role: 'coordinator', name: 'Anonymous User' };
-    }
-    next();
+    return res.status(401).json({ error: 'Authentication failed' });
   }
 }
 

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Search, Upload, Calendar, ChevronDown, Settings, LogOut, UserCog, Folder, Plus, MoreHorizontal } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABELS } from "@/lib/types";
 import { ProjectForm } from "./forms/ProjectForm";
 import { UploadScriptWizard } from "./UploadScriptWizard";
@@ -23,6 +24,7 @@ export function Layout({ children }: LayoutProps) {
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showImportWizard, setShowImportWizard] = useState(false);
   const [showScriptWizard, setShowScriptWizard] = useState(false);
+  const { signOut } = useAuth();
 
   const { data: user } = useQuery({
     queryKey: ["/api/user"],
@@ -170,7 +172,7 @@ export function Layout({ children }: LayoutProps) {
                   Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem data-testid="button-sign-out" onClick={() => window.location.href = '/auth/logout'}>
+                <DropdownMenuItem data-testid="button-sign-out" onClick={() => signOut()}>
                   <LogOut className="w-4 h-4 mr-2" />
                   Sign Out
                 </DropdownMenuItem>

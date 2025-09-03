@@ -99,8 +99,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(statusCode).json(health);
   });
 
-  // Current user endpoint (simulated for MVP)
-  app.get("/api/user", authenticateUser, async (req, res) => {
+  // Current user endpoint - requires real authentication
+  app.get("/api/user", authenticateUserWithSupabase, async (req, res) => {
     res.json(req.user);
   });
 
