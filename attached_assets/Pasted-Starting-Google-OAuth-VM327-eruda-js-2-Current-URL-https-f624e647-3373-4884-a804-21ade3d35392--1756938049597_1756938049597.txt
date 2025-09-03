@@ -1,0 +1,19 @@
+Starting Google OAuth...
+VM327 eruda.js:2 Current URL: https://f624e647-3373-4884-a804-21ade3d35392-00-sud5foxrs130.spock.replit.dev
+VM327 eruda.js:2 Google OAuth response: {data: {…}, error: null}
+VM327 eruda.js:2 OAuth URL generated: https://nuopoxvogyejbnpsmoxo.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Ff624e647-3373-4884-a804-21ade3d35392-00-sud5foxrs130.spock.replit.dev&scopes=email%20profile
+VM327 eruda.js:2 Manually redirecting to OAuth URL...
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'ambient-light-sensor'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'battery'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'execution-while-not-rendered'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'execution-while-out-of-viewport'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'layout-animations'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'legacy-image-formats'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'navigation-override'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'oversized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'publickey-credentials'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'speaker-selection'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'unoptimized-images'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Unrecognized feature: 'unsized-media'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Allow attribute will take precedence over 'allowfullscreen'.Understand this warning
+workspace_iframe.html?initialPath=%2F&id=%3Ar13s%3A:1 Allow attribute will take precedence over 'allowpaymentrequest'.

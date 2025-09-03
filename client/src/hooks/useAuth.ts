@@ -117,10 +117,10 @@ export function useAuth() {
         return { error };
       }
       
-      // Force redirect to the OAuth URL if it exists
+      // Open OAuth URL in new tab to bypass Replit iframe restrictions
       if (data?.url) {
-        console.log('Manually redirecting to OAuth URL...');
-        window.location.href = data.url;
+        console.log('Opening OAuth URL in new tab...');
+        window.open(data.url, '_blank');
       }
       
       return { error: null };
