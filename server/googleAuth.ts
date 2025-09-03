@@ -3,15 +3,10 @@ import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import { storage } from './storage';
 
 export function setupGoogleAuth() {
-  // Determine the base URL for the callback
-  const baseUrl = process.env.REPLIT_DEV_DOMAIN 
-    ? `https://${process.env.REPLIT_DEV_DOMAIN}` 
-    : 'http://localhost:5000';
-  
   passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID!,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    callbackURL: `${baseUrl}/auth/google/callback`
+    callbackURL: "/auth/google/callback"
   },
   async (accessToken, refreshToken, profile, done) => {
     try {
