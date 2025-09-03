@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -275,6 +276,7 @@ function ProjectManagement() {
 export default function Settings() {
   const { user, signOut } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [loading, setLoading] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
 
@@ -682,6 +684,7 @@ export default function Settings() {
                 onClick={() => {
                   try {
                     signOut();
+                    setLocation('/login');
                     toast({
                       title: "Signed out",
                       description: "You have been signed out successfully.",
