@@ -322,7 +322,8 @@ export default function Calendar() {
                   <div
                     key={dateKey}
                     className={cn(
-                      "border-r border-border p-2 space-y-2 last:border-r-0 cursor-pointer hover:bg-muted/20",
+                      "border-r border-border border-t p-3 space-y-2 last:border-r-0 cursor-pointer hover:bg-muted/20",
+                      "min-h-0 flex flex-col",
                       isToday(date) && "bg-primary/5"
                     )}
                     onClick={() => setSelectedDay(dateKey)}
