@@ -16,6 +16,7 @@ import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Users, Archive, Co
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
+import { useCurrentProject } from "@/hooks/useCurrentProject";
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -32,22 +33,26 @@ export default function Calendar() {
   const [duplicateTitle, setDuplicateTitle] = useState("");
   
   const { toast } = useToast();
+  const { selectedProjectId } = useCurrentProject();
 
   const { data: calendarData, isLoading } = useQuery<CalendarData>({
-    queryKey: ["/api/projects/project-1/calendar"],
+    queryKey: [`/api/projects/${selectedProjectId}/calendar`],
+    enabled: !!selectedProjectId,
   });
   
   const { data: allTasks } = useQuery({
-    queryKey: ["/api/projects/project-1/tasks"],
+    queryKey: [`/api/projects/${selectedProjectId}/tasks`],
+    enabled: !!selectedProjectId,
   });
   
   const { data: allGags } = useQuery({
-    queryKey: ["/api/projects/project-1/gags"],
+    queryKey: [`/api/projects/${selectedProjectId}/gags`],
+    enabled: !!selectedProjectId,
   });
   
   const handleArchiveProject = async () => {
     try {
-      const response = await fetch('/api/projects/project-1/archive', {
+      const response = await fetch(`/api/projects/${selectedProjectId}/archive`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ archived: true })
@@ -71,7 +76,7 @@ export default function Calendar() {
     }
     
     try {
-      const response = await fetch('/api/projects/project-1/duplicate', {
+      const response = await fetch(`/api/projects/${selectedProjectId}/duplicate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: duplicateTitle })

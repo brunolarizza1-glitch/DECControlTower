@@ -22,6 +22,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
 import { SceneDetail } from "@/components/SceneDetail";
+import { useCurrentProject } from "@/hooks/useCurrentProject";
 
 export default function Scenes() {
   const [showSceneForm, setShowSceneForm] = useState(false);
@@ -40,16 +41,17 @@ export default function Scenes() {
   const [showSceneDetail, setShowSceneDetail] = useState(false);
   
   const { toast } = useToast();
+  const { selectedProjectId } = useCurrentProject();
   
   const queryClient = useQueryClient();
   
   const createGagMutation = useMutation({
-    mutationFn: (gagData: any) => apiRequest('/api/projects/project-1/gags', {
+    mutationFn: (gagData: any) => apiRequest(`/api/projects/${selectedProjectId}/gags`, {
       method: 'POST',
       body: JSON.stringify(gagData)
     }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/projects/project-1/gags'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${selectedProjectId}/gags`] });
     }
   });
 
@@ -139,7 +141,7 @@ export default function Scenes() {
 
   const handleExportCSV = async () => {
     try {
-      const response = await fetch('/api/projects/project-1/export/csv');
+      const response = await fetch(`/api/projects/${selectedProjectId}/export/csv`);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -156,11 +158,13 @@ export default function Scenes() {
   };
   
   const { data: scenes, isLoading } = useQuery({
-    queryKey: ["/api/projects/project-1/scenes"],
+    queryKey: [`/api/projects/${selectedProjectId}/scenes`],
+    enabled: !!selectedProjectId,
   });
 
   const { data: allGags } = useQuery({
-    queryKey: ["/api/projects/project-1/gags"], 
+    queryKey: [`/api/projects/${selectedProjectId}/gags`],
+    enabled: !!selectedProjectId, 
   });
 
   const getGagsCount = (sceneId: string) => {
