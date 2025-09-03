@@ -97,6 +97,9 @@ export function useAuth() {
 
   const signInWithGoogle = async () => {
     try {
+      console.log('Starting Google OAuth...');
+      console.log('Current URL:', window.location.origin);
+      
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -105,6 +108,8 @@ export function useAuth() {
           scopes: 'email profile'
         }
       });
+      
+      console.log('Google OAuth response:', { data, error });
       
       if (error) {
         console.error('Google OAuth error:', error);
