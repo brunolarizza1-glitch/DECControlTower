@@ -9,6 +9,7 @@ import { Search, Upload, Calendar, ChevronDown, Settings, LogOut, UserCog, Folde
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABELS } from "@/lib/types";
+import { useLocation } from "wouter";
 import { ProjectForm } from "./forms/ProjectForm";
 import { UploadScriptWizard } from "./UploadScriptWizard";
 import { ImportScheduleWizard } from "./ImportScheduleWizard";
@@ -25,6 +26,7 @@ export function Layout({ children }: LayoutProps) {
   const [showImportWizard, setShowImportWizard] = useState(false);
   const [showScriptWizard, setShowScriptWizard] = useState(false);
   const { signOut } = useAuth();
+  const [, setLocation] = useLocation();
 
   const { data: user } = useQuery({
     queryKey: ["/api/user"],
@@ -167,7 +169,7 @@ export function Layout({ children }: LayoutProps) {
                   <UserCog className="w-4 h-4 mr-2" />
                   Switch Role
                 </DropdownMenuItem>
-                <DropdownMenuItem data-testid="button-settings">
+                <DropdownMenuItem data-testid="button-settings" onClick={() => setLocation("/settings")}>
                   <Settings className="w-4 h-4 mr-2" />
                   Settings
                 </DropdownMenuItem>
