@@ -23,7 +23,9 @@ import {
   MessageSquare,
   CheckSquare,
   Package,
-  Camera
+  Camera,
+  FileText,
+  Clock
 } from "lucide-react";
 import { StatusType } from "@/lib/types";
 
@@ -73,6 +75,24 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
   
   const [newTask, setNewTask] = useState('');
   const [threadMessage, setThreadMessage] = useState('');
+  const [decisionText, setDecisionText] = useState('');
+  const [showDecisionForm, setShowDecisionForm] = useState(false);
+  const [decisions, setDecisions] = useState([
+    {
+      id: '1',
+      text: 'Approved blood capsule quantity: 12 units for Scene 27A',
+      author: 'John Doe (Coordinator)',
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      isPinned: true
+    },
+    {
+      id: '2', 
+      text: 'Safety protocol: All crew within 15ft must wear eye protection',
+      author: 'Mike Johnson (Shop Key)',
+      timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000),
+      isPinned: true
+    }
+  ]);
   const [packList, setPackList] = useState('');
   const [blocker, setBlocker] = useState('');
   
@@ -110,6 +130,20 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
     if (!threadMessage.trim()) return;
     // In a real app, this would add to thread messages
     setThreadMessage('');
+  };
+  
+  const addDecision = () => {
+    if (!decisionText.trim()) return;
+    const newDecision = {
+      id: Date.now().toString(),
+      text: decisionText,
+      author: 'John Doe (Coordinator)', // Would come from current user
+      timestamp: new Date(),
+      isPinned: true
+    };
+    setDecisions([newDecision, ...decisions]);
+    setDecisionText('');
+    setShowDecisionForm(false);
   };
 
   if (!gag) return null;
@@ -239,6 +273,85 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
                   <Button onClick={addTask} size="sm" data-testid="button-add-task">
                     <Plus className="w-4 h-4" />
                   </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Decision Log */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span className="flex items-center">
+                    <FileText className="w-5 h-5 mr-2" />
+                    Decision Log
+                  </span>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setShowDecisionForm(!showDecisionForm)}
+                    data-testid="button-add-decision"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Decision
+                  </Button>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {showDecisionForm && (
+                  <div className="p-4 bg-muted/20 rounded-lg border-2 border-dashed">
+                    <Textarea 
+                      placeholder="Record an important decision or ruling about this gag..."
+                      value={decisionText}
+                      onChange={(e) => setDecisionText(e.target.value)}
+                      className="min-h-[80px] mb-3"
+                      data-testid="textarea-decision"
+                    />
+                    <div className="flex justify-end space-x-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => {setShowDecisionForm(false); setDecisionText('');}}
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        onClick={addDecision}
+                        disabled={!decisionText.trim()}
+                        data-testid="button-save-decision"
+                      >
+                        Save Decision
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                
+                <div className="space-y-3 max-h-48 overflow-y-auto">
+                  {decisions.map((decision) => (
+                    <div 
+                      key={decision.id} 
+                      className="p-3 bg-primary/5 border-l-4 border-l-primary rounded-lg"
+                      data-testid={`decision-${decision.id}`}
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center space-x-2">
+                          <Pin className="w-4 h-4 text-primary" />
+                          <span className="text-sm font-medium">{decision.author}</span>
+                        </div>
+                        <div className="flex items-center text-xs text-muted-foreground">
+                          <Clock className="w-3 h-3 mr-1" />
+                          {format(decision.timestamp, 'MMM d, h:mm a')}
+                        </div>
+                      </div>
+                      <p className="text-sm leading-relaxed">{decision.text}</p>
+                    </div>
+                  ))}
+                  {decisions.length === 0 && (
+                    <div className="text-center text-muted-foreground py-6">
+                      <FileText className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">No decisions logged yet</p>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

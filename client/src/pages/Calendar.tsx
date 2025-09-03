@@ -11,7 +11,10 @@ import { CalendarData, StatusType, LaneType } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Users, Archive, Copy, MoreVertical } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -23,6 +26,11 @@ export default function Calendar() {
   const [unitFilter, setUnitFilter] = useState("all");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
+  const [duplicateTitle, setDuplicateTitle] = useState("");
+  
+  const { toast } = useToast();
 
   const { data: calendarData, isLoading } = useQuery<CalendarData>({
     queryKey: ["/api/projects/project-1/calendar"],
@@ -35,6 +43,51 @@ export default function Calendar() {
   const { data: allGags } = useQuery({
     queryKey: ["/api/projects/project-1/gags"],
   });
+  
+  const handleArchiveProject = async () => {
+    try {
+      const response = await fetch('/api/projects/project-1/archive', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ archived: true })
+      });
+      
+      if (response.ok) {
+        toast({ title: "Project archived", description: "Project has been moved to archive." });
+        setShowArchiveDialog(false);
+      } else {
+        throw new Error('Failed to archive project');
+      }
+    } catch (error) {
+      toast({ title: "Archive failed", description: "Could not archive project.", variant: "destructive" });
+    }
+  };
+  
+  const handleDuplicateProject = async () => {
+    if (!duplicateTitle.trim()) {
+      toast({ title: "Title required", description: "Please enter a title for the duplicated project.", variant: "destructive" });
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/projects/project-1/duplicate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: duplicateTitle })
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        toast({ title: "Project duplicated", description: `Created "${result.project.title}" as template.` });
+        setShowDuplicateDialog(false);
+        setDuplicateTitle("");
+      } else {
+        throw new Error('Failed to duplicate project');
+      }
+    } catch (error) {
+      toast({ title: "Duplication failed", description: "Could not duplicate project.", variant: "destructive" });
+    }
+  };
 
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 }); // Monday
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -140,6 +193,23 @@ export default function Calendar() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
           <h2 className="text-2xl font-bold text-foreground">Calendar</h2>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" data-testid="button-project-actions">
+                <MoreVertical className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => setShowDuplicateDialog(true)} data-testid="menu-duplicate-project">
+                <Copy className="w-4 h-4 mr-2" />
+                Duplicate as Template
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowArchiveDialog(true)} data-testid="menu-archive-project">
+                <Archive className="w-4 h-4 mr-2" />
+                Archive Project
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <div className="flex bg-secondary rounded-md">
             <Button
               variant={viewMode === "week" ? "default" : "ghost"}
@@ -493,6 +563,82 @@ export default function Calendar() {
                   <p className="text-center text-muted-foreground py-8">No gags scheduled</p>
                 )}
               </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Archive Project Dialog */}
+      <Dialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>
+        <DialogContent data-testid="dialog-archive-project">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Archive className="w-5 h-5 mr-2" />
+              Archive Project
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to archive this project? The project will be moved to your archived projects list and won't appear in the active project list.
+            </p>
+            <div className="flex space-x-2 pt-4">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowArchiveDialog(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleArchiveProject}
+                className="flex-1"
+                data-testid="button-confirm-archive"
+              >
+                Archive Project
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Duplicate Project Dialog */}
+      <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
+        <DialogContent data-testid="dialog-duplicate-project">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Copy className="w-5 h-5 mr-2" />
+              Duplicate Project as Template
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              This will create a copy of the current project with all scenes and gags, but without specific dates or assignments. Perfect for creating project templates.
+            </p>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Project Title</label>
+              <Input 
+                value={duplicateTitle}
+                onChange={(e) => setDuplicateTitle(e.target.value)}
+                placeholder="Enter title for duplicated project..."
+                data-testid="input-duplicate-title"
+              />
+            </div>
+            <div className="flex space-x-2 pt-4">
+              <Button 
+                variant="outline" 
+                onClick={() => {setShowDuplicateDialog(false); setDuplicateTitle("");}}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleDuplicateProject}
+                disabled={!duplicateTitle.trim()}
+                className="flex-1"
+                data-testid="button-confirm-duplicate"
+              >
+                Create Template
+              </Button>
             </div>
           </div>
         </DialogContent>

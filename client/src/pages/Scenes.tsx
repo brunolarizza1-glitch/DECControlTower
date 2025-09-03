@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TrafficLight } from "@/components/TrafficLight";
 import { StatusType } from "@/lib/types";
 import { format } from "date-fns";
-import { Plus, FileText, MessageSquare } from "lucide-react";
+import { Plus, FileText, MessageSquare, Download, Copy, Archive, CheckSquare } from "lucide-react";
 import { SceneForm } from "@/components/forms/SceneForm";
 import { GagForm } from "@/components/forms/GagForm";
 import { GagTemplateSelector } from "@/components/GagTemplateSelector";
@@ -13,6 +13,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusChip } from "@/components/StatusChip";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
 export default function Scenes() {
@@ -20,6 +24,11 @@ export default function Scenes() {
   const [selectedScene, setSelectedScene] = useState<any>(null);
   const [showGagForm, setShowGagForm] = useState(false);
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
+  const [selectedScenes, setSelectedScenes] = useState<Set<string>>(new Set());
+  const [showBulkGagDialog, setShowBulkGagDialog] = useState(false);
+  const [bulkGagTemplate, setBulkGagTemplate] = useState<string>("");
+  
+  const { toast } = useToast();
   
   const queryClient = useQueryClient();
   
@@ -55,6 +64,85 @@ export default function Scenes() {
     
     createGagMutation.mutate(newGag);
   };
+
+  const handleSceneSelection = (sceneId: string, checked: boolean) => {
+    const newSelection = new Set(selectedScenes);
+    if (checked) {
+      newSelection.add(sceneId);
+    } else {
+      newSelection.delete(sceneId);
+    }
+    setSelectedScenes(newSelection);
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedScenes(new Set(scenes?.map((s: any) => s.id) || []));
+    } else {
+      setSelectedScenes(new Set());
+    }
+  };
+
+  const handleBulkCreateGags = () => {
+    if (selectedScenes.size === 0) {
+      toast({ title: "No scenes selected", description: "Please select at least one scene.", variant: "destructive" });
+      return;
+    }
+    setShowBulkGagDialog(true);
+  };
+
+  const submitBulkGags = () => {
+    if (!bulkGagTemplate) {
+      toast({ title: "No template selected", description: "Please select a gag template.", variant: "destructive" });
+      return;
+    }
+
+    const template = GAG_TEMPLATES.find(t => t.id === bulkGagTemplate);
+    if (!template) return;
+
+    selectedScenes.forEach(sceneId => {
+      const newGag = {
+        title: template.name,
+        category: template.category,
+        risk: template.risk,
+        ownerLane: 'shop_key',
+        status: 'not_started',
+        sceneId: sceneId,
+        testDate: null,
+        packList: template.packList,
+        decisionLog: `Bulk created from ${template.name} template`,
+        attachments: [],
+        threadId: null,
+        mediaIds: [],
+        checklistGates: template.defaultChecklist,
+        defaultTasks: template.defaultTasks
+      };
+      createGagMutation.mutate(newGag);
+    });
+
+    setShowBulkGagDialog(false);
+    setSelectedScenes(new Set());
+    setBulkGagTemplate("");
+    toast({ title: "Bulk gags created", description: `Added ${template.name} to ${selectedScenes.size} scenes.` });
+  };
+
+  const handleExportCSV = async () => {
+    try {
+      const response = await fetch('/api/projects/project-1/export/csv');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = 'project-gags-tasks.csv';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      toast({ title: "CSV exported", description: "Project data has been exported to CSV." });
+    } catch (error) {
+      toast({ title: "Export failed", description: "Could not export CSV file.", variant: "destructive" });
+    }
+  };
   
   const { data: scenes, isLoading } = useQuery({
     queryKey: ["/api/projects/project-1/scenes"],
@@ -84,11 +172,38 @@ export default function Scenes() {
     <div className="p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-foreground">Scenes</h2>
-        <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-scene">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Scene
-        </Button>
+        <div className="flex items-center space-x-4">
+          <h2 className="text-2xl font-bold text-foreground">Scenes</h2>
+          {selectedScenes.size > 0 && (
+            <Badge variant="secondary">
+              {selectedScenes.size} selected
+            </Badge>
+          )}
+        </div>
+        <div className="flex items-center space-x-2">
+          {selectedScenes.size > 0 && (
+            <Button 
+              variant="outline" 
+              onClick={handleBulkCreateGags}
+              data-testid="button-bulk-gags"
+            >
+              <CheckSquare className="w-4 h-4 mr-2" />
+              Bulk Add Gags
+            </Button>
+          )}
+          <Button 
+            variant="outline" 
+            onClick={handleExportCSV}
+            data-testid="button-export-csv"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Export CSV
+          </Button>
+          <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-scene">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Scene
+          </Button>
+        </div>
       </div>
 
       {/* Scenes Table */}
@@ -96,6 +211,13 @@ export default function Scenes() {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50">
+              <TableHead className="w-12">
+                <Checkbox 
+                  checked={selectedScenes.size === scenes?.length && scenes?.length > 0}
+                  onCheckedChange={handleSelectAll}
+                  data-testid="checkbox-select-all"
+                />
+              </TableHead>
               <TableHead>Date</TableHead>
               <TableHead className="w-16">Scene #</TableHead>
               <TableHead>Unit</TableHead>
@@ -108,10 +230,17 @@ export default function Scenes() {
             {scenes?.map((scene: any) => (
               <TableRow 
                 key={scene.id} 
-                className="cursor-pointer hover:bg-muted/25"
-                onClick={() => setSelectedScene(scene)}
+                className="hover:bg-muted/25"
                 data-testid={`row-scene-${scene.id}`}
               >
+                <TableCell>
+                  <Checkbox 
+                    checked={selectedScenes.has(scene.id)}
+                    onCheckedChange={(checked) => handleSceneSelection(scene.id, !!checked)}
+                    onClick={(e) => e.stopPropagation()}
+                    data-testid={`checkbox-scene-${scene.id}`}
+                  />
+                </TableCell>
                 <TableCell>{scene.shootDate ? format(new Date(scene.shootDate), "MMM d, yyyy") : "-"}</TableCell>
                 <TableCell className="font-mono font-medium">{scene.number}</TableCell>
                 <TableCell>
@@ -155,6 +284,72 @@ export default function Scenes() {
         onTemplateSelect={handleTemplateSelect}
         sceneId={selectedScene?.id || ''}
       />
+
+      {/* Bulk Gag Creation Dialog */}
+      <Dialog open={showBulkGagDialog} onOpenChange={setShowBulkGagDialog}>
+        <DialogContent className="sm:max-w-md" data-testid="dialog-bulk-gags">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <CheckSquare className="w-5 h-5 mr-2" />
+              Bulk Add Gags
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm text-muted-foreground mb-2">
+                Adding gag to {selectedScenes.size} selected scene{selectedScenes.size !== 1 ? 's' : ''}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Select Gag Template</label>
+              <Select value={bulkGagTemplate} onValueChange={setBulkGagTemplate}>
+                <SelectTrigger data-testid="select-bulk-template">
+                  <SelectValue placeholder="Choose a gag template..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {GAG_TEMPLATES.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      <div className="flex items-center space-x-2">
+                        <span>{template.name}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {template.category}
+                        </Badge>
+                        <Badge 
+                          variant="outline" 
+                          className={`text-xs ${
+                            template.risk === 'H' ? 'border-red-200 text-red-700' : 
+                            template.risk === 'M' ? 'border-yellow-200 text-yellow-700' : 
+                            'border-green-200 text-green-700'
+                          }`}
+                        >
+                          {template.risk}
+                        </Badge>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex space-x-2 pt-4">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowBulkGagDialog(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={submitBulkGags}
+                disabled={!bulkGagTemplate || createGagMutation.isPending}
+                className="flex-1"
+                data-testid="button-submit-bulk-gags"
+              >
+                {createGagMutation.isPending ? "Creating..." : "Create Gags"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
       
       {/* Scene Detail Modal */}
       <Dialog open={!!selectedScene} onOpenChange={() => setSelectedScene(null)}>

@@ -504,6 +504,150 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // CSV Export endpoint
+  app.get("/api/projects/:projectId/export/csv", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      
+      const gags = await storage.getGagsByProject(projectId);
+      const tasks = await storage.getTasksByProject(projectId);
+      const scenes = await storage.getScenesByProject(projectId);
+      
+      // Create CSV content
+      const csvRows = [];
+      csvRows.push(['Type', 'Scene', 'Title', 'Category', 'Status', 'Risk', 'Owner Lane', 'Due Date', 'Description'].join(','));
+      
+      // Add gag rows
+      for (const gag of gags) {
+        const scene = scenes.find(s => s.id === gag.sceneId);
+        csvRows.push([
+          'Gag',
+          scene?.number || '',
+          `"${gag.title.replace(/"/g, '""')}"`,
+          gag.category,
+          gag.status,
+          gag.risk,
+          gag.ownerLane,
+          '',
+          `"${(gag.decisionLog || '').replace(/"/g, '""')}"`
+        ].join(','));
+      }
+      
+      // Add task rows
+      for (const task of tasks) {
+        const gag = gags.find(g => g.id === task.gagId);
+        const scene = scenes.find(s => s.id === gag?.sceneId);
+        csvRows.push([
+          'Task',
+          scene?.number || '',
+          `"${task.title.replace(/"/g, '""')}"`,
+          task.lane,
+          task.status,
+          '',
+          task.assignedTo || '',
+          task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '',
+          `"${(task.blockerReason || '').replace(/"/g, '""')}"`
+        ].join(','));
+      }
+      
+      const csvContent = csvRows.join('\n');
+      
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename="project-export.csv"');
+      res.send(csvContent);
+    } catch (error) {
+      console.error('Error exporting CSV:', error);
+      res.status(500).json({ error: 'Failed to export CSV' });
+    }
+  });
+  
+  // Archive project endpoint
+  app.patch("/api/projects/:projectId/archive", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { archived } = req.body;
+      
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ error: 'Project not found' });
+      }
+      
+      // In a real implementation, this would update the project status
+      // For now, we'll just return success
+      res.json({ success: true, message: archived ? 'Project archived' : 'Project unarchived' });
+    } catch (error) {
+      console.error('Error archiving project:', error);
+      res.status(500).json({ error: 'Failed to archive project' });
+    }
+  });
+  
+  // Duplicate project endpoint
+  app.post("/api/projects/:projectId/duplicate", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { title } = req.body;
+      
+      const originalProject = await storage.getProject(projectId);
+      if (!originalProject) {
+        return res.status(404).json({ error: 'Project not found' });
+      }
+      
+      // Create new project as template
+      const newProject = await storage.createProject({
+        title: title || `${originalProject.title} - Copy`,
+        description: originalProject.description
+      });
+      
+      // Copy scenes
+      const scenes = await storage.getScenesByProject(projectId);
+      const sceneMapping = new Map();
+      
+      for (const scene of scenes) {
+        const newScene = await storage.createScene({
+          projectId: newProject.id,
+          number: scene.number,
+          location: scene.location,
+          unit: scene.unit,
+          shootDate: null, // Reset dates for template
+          pages: scene.pages,
+          notes: scene.notes,
+          readiness: 'not_started'
+        });
+        sceneMapping.set(scene.id, newScene.id);
+      }
+      
+      // Copy gags (without specific dates/assignments)
+      const gags = await storage.getGagsByProject(projectId);
+      for (const gag of gags) {
+        const newSceneId = sceneMapping.get(gag.sceneId);
+        if (newSceneId) {
+          await storage.createGag({
+            projectId: newProject.id,
+            sceneId: newSceneId,
+            title: gag.title,
+            category: gag.category,
+            risk: gag.risk,
+            ownerLane: gag.ownerLane,
+            status: 'not_started',
+            testDate: null,
+            packList: gag.packList,
+            decisionLog: 'Template gag - customize as needed',
+            attachments: [],
+            threadId: null,
+            mediaIds: [],
+            checklistGates: gag.checklistGates,
+            defaultTasks: gag.defaultTasks
+          });
+        }
+      }
+      
+      res.json({ project: newProject, message: 'Project duplicated successfully' });
+    } catch (error) {
+      console.error('Error duplicating project:', error);
+      res.status(500).json({ error: 'Failed to duplicate project' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
