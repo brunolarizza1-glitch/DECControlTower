@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from 'express-session';
 import passport from 'passport';
+import { setupGoogleAuth } from './googleAuth';
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { checkDatabaseConnection } from "./database";
@@ -23,6 +24,9 @@ app.use(session({
 
 app.use(passport.initialize());
 app.use(passport.session());
+
+// Initialize Google Auth
+setupGoogleAuth();
 
 // Database initialization
 (async () => {
