@@ -293,53 +293,60 @@ export default function Settings() {
     try {
       setLoading(true);
       
-      // Convert image to base64 data URL for simple storage
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        const dataUrl = e.target?.result as string;
-        
-        try {
-          const { error: updateError } = await supabase.auth.updateUser({
-            data: {
-              avatar_url: dataUrl,
-            }
-          });
-
-          if (updateError) throw updateError;
-
-          setAvatarUrl(dataUrl);
-
-          toast({
-            title: "Avatar updated",
-            description: "Your avatar has been updated successfully.",
-          });
-        } catch (error: any) {
-          toast({
-            title: "Error",
-            description: error.message || "Failed to update avatar",
-            variant: "destructive",
-          });
-        } finally {
-          setLoading(false);
-        }
-      };
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user?.id}-${Date.now()}.${fileExt}`;
       
-      reader.onerror = () => {
-        toast({
-          title: "Error",
-          description: "Failed to read the image file",
-          variant: "destructive",
+      // First, check if avatars bucket exists, if not create it
+      const { data: buckets } = await supabase.storage.listBuckets();
+      const avatarsBucket = buckets?.find(bucket => bucket.name === 'avatars');
+      
+      if (!avatarsBucket) {
+        const { error: bucketError } = await supabase.storage.createBucket('avatars', {
+          public: true,
+          fileSizeLimit: 5242880 // 5MB
         });
-        setLoading(false);
-      };
-      
-      reader.readAsDataURL(file);
+        if (bucketError && !bucketError.message.includes('already exists')) {
+          throw bucketError;
+        }
+      }
+
+      // Upload the file
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, file, {
+          upsert: true
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Get the public URL
+      const { data } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+
+      // Update user profile with avatar URL
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: {
+          avatar_url: data.publicUrl,
+        }
+      });
+
+      if (updateError) throw updateError;
+
+      setAvatarUrl(data.publicUrl);
+
+      toast({
+        title: "Avatar updated",
+        description: "Your avatar has been updated successfully.",
+      });
     } catch (error: any) {
+      console.error('Avatar upload error:', error);
       toast({
         title: "Error",
         description: error.message || "Failed to upload avatar",
         variant: "destructive",
       });
+    } finally {
       setLoading(false);
     }
   };
