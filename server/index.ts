@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import session from 'express-session';
 import passport from 'passport';
+import cookieParser from 'cookie-parser';
 import { setupGoogleAuth } from './googleAuth';
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
@@ -9,6 +10,7 @@ import { seedDatabase } from "./seed";
 import { createIndexes } from "./optimize";
 
 const app = express();
+app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 

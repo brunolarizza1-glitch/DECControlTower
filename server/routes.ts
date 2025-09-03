@@ -62,16 +62,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (err) {
         console.error('Logout error:', err);
       }
-      // Clear the session
+      // Clear the session completely
       req.session.destroy((err) => {
         if (err) {
           console.error('Session destroy error:', err);
         }
         // Clear the cookie
         res.clearCookie('connect.sid');
+        
+        // Set a cookie to remember the user logged out
+        res.cookie('logged_out', 'true', { 
+          maxAge: 24 * 60 * 60 * 1000, // 24 hours
+          httpOnly: true 
+        });
+        
         res.redirect('/');
       });
     });
+  });
+
+  // Simple login route to clear logout state
+  app.get('/auth/login', (req, res) => {
+    // Clear the logged out cookie
+    res.clearCookie('logged_out');
+    res.redirect('/');
   });
 
   app.get('/api/auth/user', (req, res) => {

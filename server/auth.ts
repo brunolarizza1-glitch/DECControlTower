@@ -18,6 +18,12 @@ export async function authenticateUser(req: Request, res: Response, next: NextFu
       // User is logged in via session, use the session user
       next();
     } else {
+      // Check if user has explicitly logged out via cookie
+      if (req.cookies && req.cookies.logged_out === 'true') {
+        // User has logged out, return unauthorized
+        return res.status(401).json({ error: 'Not authenticated' });
+      }
+      
       // No session found, fall back to seeded user for development
       const user = await storage.getUserByUsername('johndoe');
       
