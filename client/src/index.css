@@ -66,14 +66,37 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-sans antialiased bg-background text-foreground text-sm;
     font-family: 'Inter', system-ui, sans-serif;
   }
+
+  /* Typography System */
+  .title {
+    @apply text-xl font-semibold; /* 20px/600 */
+  }
+
+  .section-header {
+    @apply text-base font-semibold; /* 16px/600 */
+  }
+
+  .body-text {
+    @apply text-sm font-normal; /* 14px/400 */
+  }
+
+  .microcopy {
+    @apply text-xs font-normal; /* 12px/400 */
+  }
+
+  /* Spacing System */
+  .spacing-xs { @apply space-y-2; } /* 8px */
+  .spacing-sm { @apply space-y-4; } /* 16px */
+  .spacing-md { @apply space-y-6; } /* 24px */
+  .spacing-lg { @apply space-y-8; } /* 32px */
 }
 
 @layer components {
   .status-chip {
-    @apply inline-flex items-center px-3 py-1 rounded-full text-sm font-medium;
+    @apply inline-flex items-center px-3 py-1 rounded-full microcopy font-medium;
   }
 
   .status-blocked {

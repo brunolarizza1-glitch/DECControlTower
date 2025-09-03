@@ -182,7 +182,7 @@ export default function MyDay() {
                 <Badge variant="outline" className="text-xs">
                   {gag?.category}
                 </Badge>
-                <Badge variant="outline" className="text-xs">
+                <Badge variant="outline" className="microcopy">
                   {gag?.ownerLane}
                 </Badge>
               </div>
@@ -269,7 +269,7 @@ export default function MyDay() {
   return (
     <div className="p-6 max-w-4xl">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-foreground">My Day</h2>
+        <h2 className="title">My Day</h2>
         <Button onClick={() => setShowTaskForm(true)} className="min-h-11" data-testid="button-add-task">
           <Plus className="w-4 h-4 mr-2" />
           Add Task
@@ -278,7 +278,7 @@ export default function MyDay() {
 
       {/* Due Today Section */}
       <div className="mb-8">
-        <h3 className="text-lg font-semibold mb-4 flex items-center">
+        <h3 className="section-header mb-4 flex items-center">
           Due Today
           {todayTasks.length > 0 && (
             <Badge variant="destructive" className="ml-2">
@@ -288,7 +288,7 @@ export default function MyDay() {
         </h3>
         
         {todayTasks.length > 0 ? (
-          <div className="space-y-4">
+          <div className="spacing-sm">
             {todayTasks.map((task: any) => (
               <TaskCard key={task.id} task={task} />
             ))}
@@ -297,7 +297,7 @@ export default function MyDay() {
           <div className="py-8 bg-card border border-border rounded-lg">
             <div className="px-6 flex items-center space-x-3">
               <CheckCircle2 className="w-12 h-12 text-success flex-shrink-0" />
-              <p className="text-muted-foreground text-left">No tasks due today! Great work.</p>
+              <p className="body-text text-muted-foreground text-left">No tasks due today! Great work.</p>
             </div>
           </div>
         )}
@@ -305,7 +305,7 @@ export default function MyDay() {
 
       {/* Next 48 Hours Section */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 flex items-center">
+        <h3 className="section-header mb-4 flex items-center">
           Next 48 Hours
           {next48hTasks.length > 0 && (
             <Badge variant="secondary" className="ml-2">
@@ -315,7 +315,7 @@ export default function MyDay() {
         </h3>
         
         {next48hTasks.length > 0 ? (
-          <div className="space-y-4">
+          <div className="spacing-sm">
             {next48hTasks.map((task: any) => (
               <TaskCard key={task.id} task={task} />
             ))}

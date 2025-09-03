@@ -82,8 +82,8 @@ export default function Gags() {
     <div className="p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-foreground">Gags</h2>
-        <div className="flex items-center space-x-4">
+        <h2 className="title">Gags</h2>
+        <div className="flex items-center gap-4">
           {/* Top-right filters */}
           <div className="flex items-center space-x-2">
             <Select value={ownerFilter} onValueChange={setOwnerFilter}>
@@ -217,7 +217,7 @@ export default function Gags() {
                 >
                   {gag.risk}
                 </Badge>
-                <Badge variant="outline">
+                <Badge variant="outline" className="microcopy">
                   {gag.ownerLane}
                 </Badge>
               </div>

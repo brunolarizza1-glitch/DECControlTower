@@ -188,8 +188,8 @@ export default function Calendar() {
     <div className="p-6">
       {/* Calendar Header */}
       <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center space-x-4">
-          <h2 className="text-2xl font-bold text-foreground">Calendar</h2>
+        <div className="flex items-center gap-4">
+          <h2 className="title">Calendar</h2>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" data-testid="button-project-actions">
@@ -242,7 +242,7 @@ export default function Calendar() {
         </Tabs>
         
         {/* Navigation */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => navigateDate('prev')} data-testid="button-nav-prev">
             <ChevronLeft className="w-4 h-4" />
           </Button>
@@ -549,7 +549,7 @@ export default function Calendar() {
                         <div className="flex items-center space-x-2">
                           <Badge variant="secondary" className="text-xs">{gag.category}</Badge>
                           <Badge variant="outline" className="text-xs">{laneType}</Badge>
-                          <Badge variant="outline" className="text-xs">{gag.ownerLane?.replace('_', ' ') || 'Unassigned'}</Badge>
+                          <Badge variant="outline" className="microcopy">{gag.ownerLane?.replace('_', ' ') || 'Unassigned'}</Badge>
                         </div>
                         {gag.testDate && (
                           <div className="text-xs">Test: {format(new Date(gag.testDate), 'MMM d')}</div>

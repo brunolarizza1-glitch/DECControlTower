@@ -178,7 +178,7 @@ export default function Scenes() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-4">
-          <h2 className="text-2xl font-bold text-foreground">Scenes</h2>
+          <h2 className="title">Scenes</h2>
           {selectedScenes.size > 0 && (
             <Badge variant="secondary">
               {selectedScenes.size} selected
@@ -406,7 +406,7 @@ export default function Scenes() {
                 <SelectContent>
                   {GAG_TEMPLATES.map((template) => (
                     <SelectItem key={template.id} value={template.id}>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center gap-2">
                         <span>{template.name}</span>
                         <Badge variant="outline" className="text-xs">
                           {template.category}
@@ -453,7 +453,7 @@ export default function Scenes() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center gap-4">
                 <span>Scene {selectedScene?.number}</span>
                 <StatusChip status={selectedScene?.readiness as StatusType} />
               </div>
