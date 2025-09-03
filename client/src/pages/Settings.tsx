@@ -437,20 +437,24 @@ export default function Settings() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="space-y-2">
-                  <Label htmlFor="avatar-upload" className="cursor-pointer">
-                    <Button variant="outline" size="sm" disabled={loading} data-testid="button-upload-avatar">
-                      <Upload className="w-4 h-4 mr-2" />
-                      Upload Avatar
-                    </Button>
-                    <input
-                      id="avatar-upload"
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleAvatarUpload}
-                      data-testid="input-avatar-upload"
-                    />
-                  </Label>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    disabled={loading} 
+                    onClick={() => document.getElementById('avatar-upload')?.click()}
+                    data-testid="button-upload-avatar"
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload Avatar
+                  </Button>
+                  <input
+                    id="avatar-upload"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleAvatarUpload}
+                    data-testid="input-avatar-upload"
+                  />
                   <p className="text-xs text-muted-foreground">
                     JPG, PNG or GIF. Max 5MB.
                   </p>
