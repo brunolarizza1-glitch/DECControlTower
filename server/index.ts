@@ -1,4 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
+import path from 'path';
 import session from 'express-session';
 import passport from 'passport';
 import cookieParser from 'cookie-parser';
@@ -34,6 +35,9 @@ app.use(session({
 
 app.use(passport.initialize());
 app.use(passport.session());
+
+// Serve static files from public directory
+app.use('/public', express.static(path.join(process.cwd(), 'public')));
 
 // Initialize Google Auth
 setupGoogleAuth();
