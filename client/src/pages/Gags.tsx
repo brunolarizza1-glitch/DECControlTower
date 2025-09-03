@@ -6,9 +6,10 @@ import { StatusChip } from "@/components/StatusChip";
 import { TrafficLight } from "@/components/TrafficLight";
 import { DateChip } from "@/components/DateChip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { StatusType, GagCategory } from "@/lib/types";
 import { useState } from "react";
-import { Plus, Calendar, User, AlertTriangle } from "lucide-react";
+import { Plus, Calendar, User, AlertTriangle, MoreHorizontal, Filter, Edit, Copy, Archive, Move } from "lucide-react";
 import { format } from "date-fns";
 import { GagForm } from "@/components/forms/GagForm";
 import { ChecklistGatesForm } from "@/components/forms/ChecklistGatesForm";
@@ -78,14 +79,26 @@ export default function Gags() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-foreground">Gags</h2>
-        <div className="flex space-x-2">
+        <div className="flex items-center space-x-2">
           <Button onClick={() => setShowGagForm(true)} data-testid="button-add-gag">
             <Plus className="w-4 h-4 mr-2" />
             Add Gag
           </Button>
-          <Button variant="outline" onClick={() => setShowGatesForm(true)} data-testid="button-checklist-gates">
-            Checklist Gates
-          </Button>
+          
+          {/* Secondary Actions Menu */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" data-testid="button-gag-secondary-actions">
+                <MoreHorizontal className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setShowGatesForm(true)} data-testid="button-checklist-gates">
+                <Filter className="w-4 h-4 mr-2" />
+                Checklist Gates
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -138,19 +151,46 @@ export default function Gags() {
         {filteredGags?.map((gag: any) => (
           <Card 
             key={gag.id} 
-            className="cursor-pointer hover:shadow-md transition-shadow"
-            onClick={() => setSelectedGag(gag)}
+            className="hover:shadow-md transition-shadow"
             data-testid={`card-gag-${gag.id}`}
           >
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
-                <div className="space-y-1">
+                <div className="space-y-1" onClick={() => setSelectedGag(gag)}>
                   <CardTitle className="text-lg">{gag.title}</CardTitle>
                   <div className="text-sm text-muted-foreground">
                     Scene {getSceneNumber(gag.sceneId)}
                   </div>
                 </div>
-                <TrafficLight status={gag.status as StatusType} size="sm" />
+                <div className="flex items-center space-x-2">
+                  <TrafficLight status={gag.status as StatusType} size="sm" />
+                  {/* Card Actions Menu */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-gag-actions-${gag.id}`}>
+                        <MoreHorizontal className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setSelectedGag(gag); }} data-testid={`button-edit-gag-${gag.id}`}>
+                        <Edit className="w-4 h-4 mr-2" />
+                        Edit Gag
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); }} data-testid={`button-duplicate-gag-${gag.id}`}>
+                        <Copy className="w-4 h-4 mr-2" />
+                        Duplicate
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); }} data-testid={`button-move-gag-${gag.id}`}>
+                        <Move className="w-4 h-4 mr-2" />
+                        Move to Scene
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); }} className="text-destructive" data-testid={`button-archive-gag-${gag.id}`}>
+                        <Archive className="w-4 h-4 mr-2" />
+                        Archive
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
               
               <div className="flex items-center space-x-2 pt-2">

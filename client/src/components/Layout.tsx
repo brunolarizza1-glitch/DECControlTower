@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Search, Upload, Calendar, ChevronDown, Settings, LogOut, UserCog, Folder, Plus } from "lucide-react";
+import { Search, Upload, Calendar, ChevronDown, Settings, LogOut, UserCog, Folder, Plus, MoreHorizontal } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { ROLE_LABELS } from "@/lib/types";
 import { ProjectForm } from "./forms/ProjectForm";
@@ -31,7 +31,7 @@ export function Layout({ children }: LayoutProps) {
     queryKey: ["/api/projects"],
   });
 
-  const currentProject = projects?.[0]; // For MVP, use first project
+  const currentProject = Array.isArray(projects) && projects.length > 0 ? projects[0] : null;
 
   if (!user) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
@@ -86,34 +86,45 @@ export function Layout({ children }: LayoutProps) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                {projects?.map((project) => (
+                {Array.isArray(projects) ? projects.map((project: any) => (
                   <DropdownMenuItem key={project.id} data-testid={`project-option-${project.id}`}>
                     {project.title}
                   </DropdownMenuItem>
-                ))}
+                )) : null}
               </DropdownMenuContent>
             </DropdownMenu>
 
             {/* Role Badge */}
             <Badge variant="default" data-testid="badge-user-role">
-              {ROLE_LABELS[user.role as keyof typeof ROLE_LABELS]}
+              {ROLE_LABELS[(user as any)?.role as keyof typeof ROLE_LABELS] || 'Unknown'}
             </Badge>
           </div>
 
-          <div className="flex items-center space-x-4">
-            {/* Action Buttons */}
-            <Button variant="secondary" onClick={() => setShowScriptWizard(true)} data-testid="button-upload-script">
+          <div className="flex items-center space-x-3">
+            {/* Primary CTAs */}
+            <Button onClick={() => setShowScriptWizard(true)} data-testid="button-upload-script">
               <Upload className="w-4 h-4 mr-2" />
               Upload Script
             </Button>
-            <Button variant="secondary" onClick={() => setShowImportWizard(true)} data-testid="button-import-schedule">
+            <Button onClick={() => setShowImportWizard(true)} data-testid="button-import-schedule">
               <Calendar className="w-4 h-4 mr-2" />
               Import Schedule
             </Button>
-            <Button variant="secondary" onClick={() => setShowProjectForm(true)} data-testid="button-add-project">
-              <Plus className="w-4 h-4 mr-2" />
-              New Project
-            </Button>
+            
+            {/* Secondary Actions Menu */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" data-testid="button-secondary-actions">
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setShowProjectForm(true)} data-testid="button-new-project">
+                  <Plus className="w-4 h-4 mr-2" />
+                  New Project
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {/* Global Search */}
             <div className="relative">
@@ -130,15 +141,15 @@ export function Layout({ children }: LayoutProps) {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-8 w-8 rounded-full" data-testid="button-user-menu">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={user.avatar || undefined} />
-                    <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                    <AvatarImage src={(user as any)?.avatar || undefined} />
+                    <AvatarFallback>{((user as any)?.name || 'U').split(' ').map((n: string) => n[0]).join('')}</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <div className="px-4 py-2 border-b border-border">
-                  <p className="font-medium" data-testid="text-user-name">{user.name}</p>
-                  <p className="text-sm text-muted-foreground" data-testid="text-user-email">{user.email}</p>
+                  <p className="font-medium" data-testid="text-user-name">{(user as any)?.name}</p>
+                  <p className="text-sm text-muted-foreground" data-testid="text-user-email">{(user as any)?.email}</p>
                 </div>
                 <DropdownMenuItem data-testid="button-switch-role">
                   <UserCog className="w-4 h-4 mr-2" />

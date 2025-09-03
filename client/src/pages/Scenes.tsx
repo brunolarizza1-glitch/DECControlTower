@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TrafficLight } from "@/components/TrafficLight";
 import { StatusType } from "@/lib/types";
 import { format } from "date-fns";
-import { Plus, FileText, MessageSquare, Download, Copy, Archive, CheckSquare } from "lucide-react";
+import { Plus, FileText, MessageSquare, Download, Copy, Archive, CheckSquare, MoreHorizontal, Edit, Move } from "lucide-react";
 import { SceneForm } from "@/components/forms/SceneForm";
 import { GagForm } from "@/components/forms/GagForm";
 import { GagTemplateSelector } from "@/components/GagTemplateSelector";
@@ -16,6 +16,7 @@ import { StatusChip } from "@/components/StatusChip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
@@ -33,10 +34,7 @@ export default function Scenes() {
   const queryClient = useQueryClient();
   
   const createGagMutation = useMutation({
-    mutationFn: (gagData: any) => apiRequest('/api/projects/project-1/gags', {
-      method: 'POST',
-      body: JSON.stringify(gagData)
-    }),
+    mutationFn: (gagData: any) => apiRequest('/api/projects/project-1/gags', 'POST', gagData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects/project-1/gags'] });
     }
@@ -224,6 +222,7 @@ export default function Scenes() {
               <TableHead>Location</TableHead>
               <TableHead className="w-32">Readiness</TableHead>
               <TableHead className="w-24">Gags (#)</TableHead>
+              <TableHead className="w-12"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -258,6 +257,34 @@ export default function Scenes() {
                   <Badge variant="outline" className="text-xs">
                     {getGagsCount(scene.id)}
                   </Badge>
+                </TableCell>
+                <TableCell>
+                  {/* Scene Actions Menu */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-scene-actions-${scene.id}`}>
+                        <MoreHorizontal className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => setSelectedScene(scene)} data-testid={`button-edit-scene-${scene.id}`}>
+                        <Edit className="w-4 h-4 mr-2" />
+                        Edit Scene
+                      </DropdownMenuItem>
+                      <DropdownMenuItem data-testid={`button-duplicate-scene-${scene.id}`}>
+                        <Copy className="w-4 h-4 mr-2" />
+                        Duplicate
+                      </DropdownMenuItem>
+                      <DropdownMenuItem data-testid={`button-move-scene-${scene.id}`}>
+                        <Move className="w-4 h-4 mr-2" />
+                        Move Date
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive" data-testid={`button-archive-scene-${scene.id}`}>
+                        <Archive className="w-4 h-4 mr-2" />
+                        Archive
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </TableCell>
               </TableRow>
             ))}

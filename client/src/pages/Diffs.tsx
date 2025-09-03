@@ -191,16 +191,11 @@ export default function Diffs() {
         <h2 className="text-2xl font-bold text-foreground">Diffs</h2>
         <div className="flex items-center space-x-3">
           <Button 
-            variant="outline" 
             onClick={() => setShowImportWizard(true)}
             data-testid="button-import-schedule-diffs"
           >
             <Upload className="w-4 h-4 mr-2" />
             Import Schedule
-          </Button>
-          <Button variant="outline" data-testid="button-upload-script-diffs">
-            <FileText className="w-4 h-4 mr-2" />
-            Upload Script
           </Button>
         </div>
       </div>
