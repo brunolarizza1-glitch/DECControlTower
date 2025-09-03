@@ -243,7 +243,7 @@ export default function Calendar() {
         </Tabs>
         
         {/* Navigation */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 ml-6">
           <Button variant="outline" size="sm" onClick={() => navigateDate('prev')} data-testid="button-nav-prev">
             <ChevronLeft className="w-4 h-4" />
           </Button>
