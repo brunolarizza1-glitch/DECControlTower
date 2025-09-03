@@ -679,9 +679,9 @@ export default function Settings() {
             <CardContent>
               <Button 
                 variant="outline" 
-                onClick={async () => {
+                onClick={() => {
                   try {
-                    await signOut();
+                    signOut();
                     toast({
                       title: "Signed out",
                       description: "You have been signed out successfully.",

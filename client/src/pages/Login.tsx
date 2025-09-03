@@ -30,12 +30,12 @@ export default function Login() {
     role: '' as 'coordinator' | 'shop_key' | 'rigging_key' | 'on_set_key' | ''
   });
 
-  const handleSignIn = async (e: React.FormEvent) => {
+  const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
 
-    const result = await signIn(signInForm.email, signInForm.password);
+    const result = signIn(signInForm.email, signInForm.password);
     
     if (result.error) {
       setError(typeof result.error === 'string' ? result.error : 'Sign in failed');
@@ -44,7 +44,7 @@ export default function Login() {
     setLoading(false);
   };
 
-  const handleSignUp = async (e: React.FormEvent) => {
+  const handleSignUp = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
@@ -62,7 +62,7 @@ export default function Login() {
       return;
     }
 
-    const result = await signUp(signUpForm.email, signUpForm.password, {
+    const result = signUp(signUpForm.email, signUpForm.password, {
       name: signUpForm.name,
       role: signUpForm.role
     });

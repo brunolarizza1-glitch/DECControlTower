@@ -11,19 +11,22 @@ interface StoredUser extends User {
   passwordHash: string;
 }
 
-// Simple password hashing function (for demo purposes - in production use bcrypt or similar)
-async function hashPassword(password: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password + 'dec_salt_2024'); // Add salt
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+// Fast synchronous password hashing for better UI performance
+function hashPassword(password: string): string {
+  // Simple hash for demo - much faster than async crypto
+  let hash = 0;
+  const saltedPassword = password + 'dec_salt_2024';
+  for (let i = 0; i < saltedPassword.length; i++) {
+    const char = saltedPassword.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash; // Convert to 32-bit integer
+  }
+  return Math.abs(hash).toString(36);
 }
 
 // Verify password against hash
-async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  const passwordHash = await hashPassword(password);
-  return passwordHash === hash;
+function verifyPassword(password: string, hash: string): boolean {
+  return hashPassword(password) === hash;
 }
 
 const USERS_KEY = 'dec_users';
@@ -61,7 +64,7 @@ function generateId(): string {
 }
 
 // Sign up function
-export async function signUp(email: string, password: string, name: string, role: User['role']): Promise<{ user?: User; error?: string }> {
+export function signUp(email: string, password: string, name: string, role: User['role']): { user?: User; error?: string } {
   const users = getUsers();
   
   // Check if user already exists
@@ -70,7 +73,7 @@ export async function signUp(email: string, password: string, name: string, role
   }
   
   // Hash the password for security
-  const passwordHash = await hashPassword(password);
+  const passwordHash = hashPassword(password);
   
   // Create new user
   const newUser: StoredUser = {
@@ -92,7 +95,7 @@ export async function signUp(email: string, password: string, name: string, role
 }
 
 // Sign in function
-export async function signIn(email: string, password: string): Promise<{ user?: User; error?: string }> {
+export function signIn(email: string, password: string): { user?: User; error?: string } {
   const users = getUsers();
   
   // Find user by email
@@ -106,7 +109,7 @@ export async function signIn(email: string, password: string): Promise<{ user?: 
     // Migrate legacy user to hashed password
     const legacyUser = user as any;
     if (legacyUser.password === password) {
-      const passwordHash = await hashPassword(password);
+      const passwordHash = hashPassword(password);
       const updatedUser: StoredUser = {
         ...legacyUser,
         passwordHash
@@ -126,7 +129,7 @@ export async function signIn(email: string, password: string): Promise<{ user?: 
   }
   
   // Verify hashed password
-  const isValidPassword = await verifyPassword(password, user.passwordHash);
+  const isValidPassword = verifyPassword(password, user.passwordHash);
   if (!isValidPassword) {
     return { error: 'Invalid email or password' };
   }
@@ -138,7 +141,7 @@ export async function signIn(email: string, password: string): Promise<{ user?: 
 }
 
 // Sign out function
-export async function signOut(): Promise<void> {
+export function signOut(): void {
   // Only remove the current user session, keep everything else
   localStorage.removeItem(CURRENT_USER_KEY);
 }

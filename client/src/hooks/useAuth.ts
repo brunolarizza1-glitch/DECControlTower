@@ -33,9 +33,9 @@ export function useAuth() {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [user]);
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = (email: string, password: string) => {
     try {
-      const result = await authSignIn(email, password);
+      const result = authSignIn(email, password);
       if (result.user) {
         setUser(result.user);
       }
@@ -45,9 +45,9 @@ export function useAuth() {
     }
   };
 
-  const signUp = async (email: string, password: string, userData: { name: string; role: User['role'] }) => {
+  const signUp = (email: string, password: string, userData: { name: string; role: User['role'] }) => {
     try {
-      const result = await authSignUp(email, password, userData.name, userData.role);
+      const result = authSignUp(email, password, userData.name, userData.role);
       if (result.user) {
         setUser(result.user);
       }
@@ -57,9 +57,9 @@ export function useAuth() {
     }
   };
 
-  const signOut = async () => {
+  const signOut = () => {
     try {
-      await authSignOut();
+      authSignOut();
       setUser(null);
     } catch (error) {
       console.error('Sign out error:', error);
