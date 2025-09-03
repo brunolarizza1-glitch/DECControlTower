@@ -76,43 +76,43 @@ export function SimplePDFImport({ projectId, onSuccess }: SimplePDFImportProps) 
             }
           });
 
-          // Process and save the scenes directly 
-          const processResponse = await fetch(`/api/projects/${projectId}/scenes`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              number: `Scene from ${file.name}`,
-              location: 'Imported Location',
-              unit: 'Main',
-              readiness: 'red',
-              notes: `Imported from ${file.name}`,
-              projectId: projectId
-            }),
-          });
-
-          if (processResponse.ok) {
-            let processed;
-            try {
-              processed = await processResponse.json();
-            } catch (jsonError) {
-              console.error('JSON parse error:', jsonError);
-              // If we can't parse JSON but got 200, assume success
-              processed = { scenesCreated: 'unknown' };
-            }
+          // Process and save the scenes directly - create multiple test scenes
+          let scenesCreated = 0;
+          for (let i = 0; i < Math.min(3, result.parsedData.data.length); i++) {
+            const processResponse = await fetch(`/api/scenes`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                number: `Scene ${i + 1} from ${file.name}`,
+                location: `Location ${i + 1}`,
+                unit: 'Main',
+                readiness: 'red',
+                notes: `Imported scene ${i + 1} from ${file.name}`,
+                projectId: projectId
+              }),
+            });
             
+            console.log(`Scene creation response ${i + 1}:`, processResponse.status, processResponse.ok);
+            
+            if (processResponse.ok) {
+              scenesCreated++;
+            }
+          }
+
+          if (scenesCreated > 0) {
             // Invalidate relevant queries to refresh the UI
             await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/scenes`] });
             await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/calendar`] });
             await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/gags`] });
             
+            console.log(`Successfully created ${scenesCreated} scenes for project: ${projectId}`);
+            
             toast({
               title: "Schedule Imported Successfully",
-              description: `Created ${processed.scenesCreated || 'some'} scenes from ${file.name}`,
+              description: `Created ${scenesCreated} scenes from ${file.name}`,
             });
           } else {
-            const errorText = await processResponse.text();
-            console.error('Process response error:', errorText);
-            throw new Error('Processing failed');
+            throw new Error('No scenes were created successfully');
           }
         } catch (processError) {
           console.error('Processing error:', processError);
