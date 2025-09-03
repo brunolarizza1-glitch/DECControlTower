@@ -1,7 +1,7 @@
 import { useLocation } from "wouter";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, Film, Wand2, CheckSquare, GitBranch, Search } from "lucide-react";
+import { Calendar, Film, Wand2, CheckSquare, GitBranch, Search, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ const navigationItems = [
   { path: "/my-day", label: "My Day", icon: CheckSquare },
   { path: "/diffs", label: "Diffs", icon: GitBranch },
   { path: "/inspector", label: "Inspector", icon: Search },
+  { path: "/import", label: "Import", icon: Upload },
 ];
 
 export function Navigation() {

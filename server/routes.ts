@@ -8,6 +8,7 @@ import path from "path";
 import fs from "fs/promises";
 import { parseScriptFile } from "./scriptParser";
 import { parseScheduleFile } from "./csvParser";
+import { DocumentProcessor } from "./documentProcessor";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -27,12 +28,12 @@ const upload = multer({
     },
   }),
   fileFilter: (req, file, cb) => {
-    const allowedTypes = ['.fdx', '.fountain', '.pdf', '.csv', '.xlsx', '.xls'];
+    const allowedTypes = ['.fdx', '.fountain', '.pdf', '.csv', '.xlsx', '.xls', '.doc', '.docx', '.txt'];
     const ext = path.extname(file.originalname).toLowerCase();
     if (allowedTypes.includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error('Only FDX, Fountain, PDF, CSV, and Excel files are allowed'));
+      cb(new Error('Only FDX, Fountain, PDF, CSV, Excel, DOC, DOCX, and TXT files are allowed'));
     }
   },
   limits: {
@@ -371,6 +372,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Schedule upload error:', error);
       res.status(500).json({ error: 'Failed to upload and parse schedule' });
+    } finally {
+      // Clean up uploaded file
+      if (req.file) {
+        try {
+          await fs.unlink(req.file.path);
+        } catch (cleanupError) {
+          console.error('Error cleaning up file:', cleanupError);
+        }
+      }
+    }
+  });
+
+  // Enhanced document extraction endpoint
+  app.post("/api/documents/extract", upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const documentProcessor = new DocumentProcessor();
+      const fileBuffer = await fs.readFile(req.file.path);
+      
+      // Process the document
+      const extractedContent = await documentProcessor.processDocument(
+        fileBuffer, 
+        req.file.mimetype, 
+        req.file.originalname
+      );
+
+      res.json(extractedContent);
+    } catch (error) {
+      console.error('Document extraction error:', error);
+      res.status(500).json({ 
+        error: 'Failed to extract content from document',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
     } finally {
       // Clean up uploaded file
       if (req.file) {
@@ -763,6 +800,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error duplicating project:', error);
       res.status(500).json({ error: 'Failed to duplicate project' });
+    }
+  });
+
+  // Content distribution endpoint - takes extracted content and creates scenes/calendar entries/gags
+  app.post("/api/projects/:projectId/distribute-content", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { extractedData } = req.body;
+      
+      const results = {
+        scenesCreated: [],
+        calendarEntriesAdded: [],
+        gagsCreated: []
+      };
+
+      // Process each document's extracted content
+      for (const document of extractedData) {
+        // Create scenes from extracted data
+        for (const sceneData of document.scenes || []) {
+          try {
+            const scene = await storage.createScene({
+              projectId,
+              number: sceneData.number,
+              description: sceneData.description,
+              location: sceneData.location || '',
+              unit: '1st Unit', // Default unit
+              pages: '', // Not available from extraction
+              readiness: 'not_ready' as const,
+              shootDate: null, // Will be set from schedule data
+              notes: `Imported from ${document.type} document`
+            });
+            results.scenesCreated.push(scene);
+
+            // Create gags for SFX requirements found in the scene
+            for (const sfxReq of sceneData.sfxRequirements || []) {
+              const gag = await storage.createGag({
+                projectId,
+                sceneId: scene.id,
+                title: `${sfxReq.toUpperCase()} - Scene ${sceneData.number}`,
+                description: `Special effect required: ${sfxReq}`,
+                category: 'sfx',
+                priority: 'medium' as const,
+                readiness: 'not_ready' as const,
+                testDate: null,
+                shootDate: null,
+                dueDate: null,
+                notes: `Auto-generated from scene analysis`
+              });
+              results.gagsCreated.push(gag);
+            }
+          } catch (error) {
+            console.error(`Error creating scene ${sceneData.number}:`, error);
+          }
+        }
+
+        // Process schedule dates and update scenes
+        for (const dateEntry of document.dates || []) {
+          try {
+            // Convert date string to ISO format
+            const shootDate = new Date(dateEntry.date).toISOString();
+            
+            // Update scenes with shoot dates
+            for (const sceneNumber of dateEntry.scenes) {
+              const existingScenes = await storage.getScenesByProject(projectId);
+              const targetScene = existingScenes.find(s => s.number === sceneNumber);
+              
+              if (targetScene) {
+                await storage.updateScene(targetScene.id, {
+                  shootDate,
+                  unit: dateEntry.unit || targetScene.unit
+                });
+                results.calendarEntriesAdded.push({
+                  date: shootDate,
+                  sceneNumber,
+                  unit: dateEntry.unit
+                });
+              }
+            }
+          } catch (error) {
+            console.error(`Error processing date ${dateEntry.date}:`, error);
+          }
+        }
+      }
+
+      res.json({
+        success: true,
+        results,
+        summary: {
+          scenes: results.scenesCreated.length,
+          calendarEntries: results.calendarEntriesAdded.length,
+          gags: results.gagsCreated.length
+        }
+      });
+    } catch (error) {
+      console.error('Content distribution error:', error);
+      res.status(500).json({ 
+        error: 'Failed to distribute content',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
