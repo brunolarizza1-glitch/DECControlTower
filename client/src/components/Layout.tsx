@@ -140,11 +140,16 @@ export function Layout({ children }: LayoutProps) {
                       )}
                     </div>
                   </DropdownMenuItem>
-                )) : (
-                  <DropdownMenuItem disabled>
-                    No projects available
-                  </DropdownMenuItem>
+                )) : null}
+                
+                {Array.isArray(projects) && projects.length > 0 && (
+                  <DropdownMenuSeparator />
                 )}
+                
+                <DropdownMenuItem onClick={() => setShowProjectForm(true)} data-testid="button-new-project-dropdown">
+                  <Plus className="w-4 h-4 mr-2" />
+                  New Project
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -165,20 +170,6 @@ export function Layout({ children }: LayoutProps) {
               Import Schedule
             </Button>
             
-            {/* Secondary Actions Menu */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" data-testid="button-secondary-actions">
-                  <MoreHorizontal className="w-4 h-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setShowProjectForm(true)} data-testid="button-new-project">
-                  <Plus className="w-4 h-4 mr-2" />
-                  New Project
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
 
             {/* Global Search */}
             <div className="relative">
