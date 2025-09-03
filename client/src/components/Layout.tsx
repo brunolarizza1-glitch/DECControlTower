@@ -12,7 +12,7 @@ import { ROLE_LABELS } from "@/lib/types";
 import { useLocation } from "wouter";
 import { ProjectForm } from "./forms/ProjectForm";
 import { UploadScriptWizard } from "./UploadScriptWizard";
-import { ImportScheduleWizard } from "./ImportScheduleWizard";
+import { SimplePDFImport } from "./SimplePDFImport";
 import { useState, useEffect } from "react";
 import decLogo from "@assets/DEC NO BG_1756915140270.png";
 
@@ -229,12 +229,19 @@ export function Layout({ children }: LayoutProps) {
       
       {/* Forms */}
       <ProjectForm open={showProjectForm} onOpenChange={setShowProjectForm} />
-      {currentProject && (
-        <ImportScheduleWizard 
-          projectId={currentProject.id} 
-          open={showImportWizard} 
-          onOpenChange={setShowImportWizard} 
-        />
+      {currentProject && showImportWizard && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background border rounded-lg p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-semibold">Import Schedule</h3>
+              <Button variant="ghost" size="sm" onClick={() => setShowImportWizard(false)}>×</Button>
+            </div>
+            <SimplePDFImport 
+              projectId={currentProject.id} 
+              onSuccess={() => setShowImportWizard(false)} 
+            />
+          </div>
+        </div>
       )}
       {currentProject && (
         <UploadScriptWizard 
