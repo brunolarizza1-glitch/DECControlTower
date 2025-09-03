@@ -129,6 +129,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(project);
   });
 
+  app.delete("/api/projects/:id", authenticateUserWithSupabase, async (req, res) => {
+    try {
+      // Check if user is coordinator
+      if (req.user?.role !== 'coordinator') {
+        return res.status(403).json({ error: "Only coordinators can delete projects" });
+      }
+
+      const project = await storage.getProject(req.params.id);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+
+      await storage.deleteProject(req.params.id);
+      res.json({ message: "Project deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting project:", error);
+      res.status(500).json({ error: "Failed to delete project" });
+    }
+  });
+
   // Scenes
   app.get("/api/projects/:projectId/scenes", async (req, res) => {
     const scenes = await storage.getScenesByProject(req.params.projectId);

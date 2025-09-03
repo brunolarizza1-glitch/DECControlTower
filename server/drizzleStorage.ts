@@ -59,6 +59,14 @@ export class DrizzleStorage implements IStorage {
     return result[0];
   }
 
+  async deleteProject(id: string): Promise<void> {
+    // Delete related data first (foreign key constraints)
+    await db.delete(gags).where(eq(gags.projectId, id));
+    await db.delete(scenes).where(eq(scenes.projectId, id));
+    // Delete the project
+    await db.delete(projects).where(eq(projects.id, id));
+  }
+
   // Scene methods  
   async getScene(id: string): Promise<Scene | undefined> {
     const result = await db.select().from(scenes).where(eq(scenes.id, id)).limit(1);

@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +28,91 @@ import {
   Edit
 } from "lucide-react";
 import { ROLE_LABELS } from "@/lib/types";
+
+function ProjectManagement() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ["/api/projects"],
+  });
+
+  const deleteProjectMutation = useMutation({
+    mutationFn: async (projectId: string) => {
+      return await apiRequest(`/api/projects/${projectId}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Project deleted",
+        description: "The project has been deleted successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      // Clear localStorage if the deleted project was selected
+      const selectedProjectId = localStorage.getItem('selectedProjectId');
+      if (selectedProjectId && !projects.find((p: any) => p.id === selectedProjectId)) {
+        localStorage.removeItem('selectedProjectId');
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete project",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteProject = async (projectId: string, projectTitle: string) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${projectTitle}"? This will permanently delete all scenes, gags, and tasks associated with this project. This action cannot be undone.`
+    );
+    
+    if (!confirmed) return;
+
+    deleteProjectMutation.mutate(projectId);
+  };
+
+  return (
+    <div className="space-y-4">
+      <h4 className="font-medium text-destructive">Project Management</h4>
+      <p className="text-sm text-muted-foreground">
+        As a coordinator, you can permanently delete projects. This will remove all associated data.
+      </p>
+      
+      {Array.isArray(projects) && projects.length > 0 ? (
+        <div className="space-y-2">
+          {projects.map((project: any) => (
+            <div key={project.id} className="flex items-center justify-between p-3 border rounded-lg">
+              <div>
+                <h5 className="font-medium">{project.title}</h5>
+                <p className="text-sm text-muted-foreground">
+                  Created {new Date(project.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => handleDeleteProject(project.id, project.title)}
+                disabled={deleteProjectMutation.isPending}
+                data-testid={`button-delete-project-${project.id}`}
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                {deleteProjectMutation.isPending ? "Deleting..." : "Delete"}
+              </Button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="border rounded-lg p-4 text-center text-muted-foreground">
+          <FileText className="w-8 h-8 mx-auto mb-2" />
+          <p>No projects found</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Settings() {
   const { user, signOut } = useAuth();
@@ -624,6 +711,14 @@ export default function Settings() {
                   Export My Data
                 </Button>
               </div>
+
+              {/* Project Management - Only for Coordinators */}
+              {currentRole === 'coordinator' && (
+                <>
+                  <Separator />
+                  <ProjectManagement />
+                </>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

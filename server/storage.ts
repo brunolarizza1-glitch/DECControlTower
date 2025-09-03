@@ -30,6 +30,7 @@ export interface IStorage {
   getProject(id: string): Promise<Project | undefined>;
   getProjects(): Promise<Project[]>;
   createProject(project: InsertProject): Promise<Project>;
+  deleteProject(id: string): Promise<void>;
   
   // Scenes
   getScene(id: string): Promise<Scene | undefined>;
@@ -318,6 +319,21 @@ export class MemStorage implements IStorage {
     };
     this.projects.set(id, project);
     return project;
+  }
+
+  async deleteProject(id: string): Promise<void> {
+    this.projects.delete(id);
+    // Also clean up related data
+    for (const [sceneId, scene] of this.scenes.entries()) {
+      if (scene.projectId === id) {
+        this.scenes.delete(sceneId);
+      }
+    }
+    for (const [gagId, gag] of this.gags.entries()) {
+      if (gag.projectId === id) {
+        this.gags.delete(gagId);
+      }
+    }
   }
 
   // Scene methods
