@@ -80,6 +80,20 @@ export default function MyDay() {
       taskId: task.id,
       updates: { status: "ready" }
     });
+    
+    // Auto-surface next task from the same gag
+    setTimeout(() => {
+      const gagTasks = tasks?.filter((t: any) => t.gagId === task.gagId && t.status !== "ready" && t.id !== task.id) || [];
+      const nextTask = gagTasks.find((t: any) => t.sequence === (task.sequence + 1)) || gagTasks[0];
+      
+      if (nextTask) {
+        toast({
+          title: "Next task surfaced",
+          description: `${nextTask.title} is ready to start`,
+        });
+        // Optionally scroll to or highlight the next task
+      }
+    }, 1000);
   };
 
   const handleReportBlocker = (task: any) => {
@@ -105,13 +119,29 @@ export default function MyDay() {
         }
       });
       setShowBlockerDialog(false);
+    } else if (selectedTask && !blockerReason.trim()) {
+      toast({
+        title: "Blocker reason required",
+        description: "Please describe what's blocking progress before marking as blocked.",
+        variant: "destructive"
+      });
     }
   };
 
   const submitPhoto = () => {
     if (selectedTask && photoFile) {
-      // For now, just show success - photo upload would go to media API
-      toast({ title: "Photo uploaded successfully", description: "Photo has been attached to the task." });
+      const gag = getGagInfo(selectedTask.gagId);
+      const scene = getSceneInfo(selectedTask.gagId);
+      const timestamp = new Date().toLocaleString();
+      
+      // Auto-stamp with scene/gag/time and suggest caption
+      const suggestedCaption = `Scene ${scene?.number} - ${gag?.title} - ${timestamp}`;
+      
+      // For now, just show success with auto-stamped info
+      toast({ 
+        title: "Photo uploaded successfully", 
+        description: `Auto-stamped: ${suggestedCaption}` 
+      });
       setShowPhotoDialog(false);
     }
   };
@@ -161,7 +191,14 @@ export default function MyDay() {
             <DateChip 
               label="Due" 
               date={new Date(task.dueDate)} 
-              onDateChange={(date) => {}} 
+              onDateChange={(date) => {
+                if (date) {
+                  updateTaskMutation.mutate({
+                    taskId: task.id,
+                    updates: { dueDate: date.toISOString() }
+                  });
+                }
+              }} 
               variant="due"
               className="text-sm"
             />

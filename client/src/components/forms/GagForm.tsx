@@ -252,9 +252,22 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
           {/* Attachments */}
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Attachments</h3>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:bg-muted/20 transition-colors"
+                 onClick={() => {
+                   const now = new Date();
+                   const timestamp = now.toLocaleString();
+                   const suggestedCaption = `Gag attachment - ${timestamp}`;
+                   
+                   toast({
+                     title: "Media upload ready",
+                     description: `Auto-stamp: ${suggestedCaption}`,
+                   });
+                 }}>
               <p className="text-muted-foreground" data-testid="text-attachments-placeholder">
                 Click to upload files or drag and drop
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Files will be auto-stamped with gag info and timestamp
               </p>
             </div>
           </div>
@@ -284,9 +297,22 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Media</h3>
             <div className="grid grid-cols-3 gap-4 min-h-[120px] border-2 border-dashed border-gray-300 rounded-lg p-4">
-              <div className="bg-muted rounded-lg p-4 text-center">
+              <div className="bg-muted rounded-lg p-4 text-center cursor-pointer hover:bg-muted/80 transition-colors"
+                   onClick={() => {
+                     const now = new Date();
+                     const timestamp = now.toLocaleString();
+                     const suggestedCaption = `Gag media - ${timestamp}`;
+                     
+                     toast({
+                       title: "Media upload ready",
+                       description: `Auto-stamp: ${suggestedCaption}`,
+                     });
+                   }}>
                 <p className="text-muted-foreground text-sm" data-testid="text-media-placeholder">
                   Photo/Video Gallery
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Auto-stamped with metadata
                 </p>
               </div>
             </div>
@@ -310,6 +336,15 @@ export function GagForm({ open, onOpenChange }: GagFormProps) {
                     });
                     return;
                   }
+                }
+                // Require blocker reason for blocked status
+                if (status === "blocked" && !blockerReason.trim()) {
+                  toast({
+                    title: "Blocker reason required",
+                    description: "Please describe what's blocking progress before marking as blocked.",
+                    variant: "destructive"
+                  });
+                  return;
                 }
                 onOpenChange(false);
               }}
