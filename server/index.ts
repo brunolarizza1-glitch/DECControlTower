@@ -1,10 +1,28 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { checkDatabaseConnection } from "./database";
+import { seedDatabase } from "./seed";
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Database initialization
+(async () => {
+  const isConnected = await checkDatabaseConnection();
+  if (!isConnected) {
+    console.error('Failed to connect to database. Exiting...');
+    process.exit(1);
+  }
+  
+  // Optional: Seed database if empty (remove after first run)
+  try {
+    await seedDatabase();
+  } catch (error) {
+    console.log('Seeding skipped - database likely already has data');
+  }
+})();
 
 app.use((req, res, next) => {
   const start = Date.now();

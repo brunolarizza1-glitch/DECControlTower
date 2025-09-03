@@ -19,3 +19,5 @@ export async function testConnection() {
     return false;
   }
 }
+
+export const checkDatabaseConnection = testConnection;
