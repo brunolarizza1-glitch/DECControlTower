@@ -660,4 +660,10 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+import { DrizzleStorage } from './drizzleStorage';
+
+// Use production database storage
+export const storage = new DrizzleStorage();
+
+// Keep MemStorage for fallback during development
+export const memStorage = new MemStorage();
