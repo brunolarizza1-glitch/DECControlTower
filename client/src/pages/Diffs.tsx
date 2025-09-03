@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -39,6 +40,7 @@ const ROLE_LABELS = {
 export default function Diffs() {
   const [selectedVersion, setSelectedVersion] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showImportWizard, setShowImportWizard] = useState(false);
 
@@ -99,8 +101,10 @@ export default function Diffs() {
       entityType: "scene",
       entityId: "scene-1",
       description: "Scene 27A moved from Dec 17 to Dec 18",
+      suggestedAction: "Update rigging timeline for new date",
+      affectedRoles: ['shop_key', 'rigging_key'],
       isPublished: true,
-      acknowledgedBy: [],
+      acknowledgedBy: { shop_key: false, rigging_key: false, on_set_key: false },
       createdAt: new Date("2024-12-15T10:00:00Z")
     },
     {
@@ -110,19 +114,23 @@ export default function Diffs() {
       entityType: "scene", 
       entityId: "scene-3",
       description: "New scene 58 added for Dec 20",
+      suggestedAction: "Assign gags and review requirements",
+      affectedRoles: ['shop_key', 'rigging_key', 'on_set_key'],
       isPublished: true,
-      acknowledgedBy: [],
+      acknowledgedBy: { shop_key: false, rigging_key: true, on_set_key: false },
       createdAt: new Date("2024-12-15T10:05:00Z")
     },
     {
       id: "change-3",
       importVersionId: "v2",
-      type: "added",
-      entityType: "gag",
-      entityId: "gag-3", 
-      description: "Fire bar gag added to scene 42",
+      type: "cut",
+      entityType: "scene",
+      entityId: "scene-5", 
+      description: "Scene 45 cut from schedule",
+      suggestedAction: "Return prepped materials to stock",
+      affectedRoles: ['shop_key'],
       isPublished: false,
-      acknowledgedBy: [],
+      acknowledgedBy: { shop_key: false, rigging_key: false, on_set_key: false },
       createdAt: new Date("2024-12-16T14:30:00Z")
     }
   ];
@@ -151,6 +159,9 @@ export default function Diffs() {
     
     // Role filter
     if (roleFilter !== "all" && !change.affectedRoles?.includes(roleFilter)) return false;
+    
+    // Type filter
+    if (typeFilter !== "all" && change.type !== typeFilter) return false;
     
     // Search filter
     if (searchQuery) {
@@ -210,25 +221,25 @@ export default function Diffs() {
         </Card>
         <Card className="text-center">
           <CardContent className="p-4">
-            <div className="text-2xl font-bold text-green-600">{filteredChanges.filter((c: any) => c.changeType === 'added').length}</div>
+            <div className="text-2xl font-bold text-green-600">{filteredChanges.filter((c: any) => c.type === 'added').length}</div>
             <div className="text-sm text-muted-foreground">Added</div>
           </CardContent>
         </Card>
         <Card className="text-center">
           <CardContent className="p-4">
-            <div className="text-2xl font-bold text-blue-600">{filteredChanges.filter((c: any) => c.changeType === 'moved').length}</div>
+            <div className="text-2xl font-bold text-blue-600">{filteredChanges.filter((c: any) => c.type === 'moved').length}</div>
             <div className="text-sm text-muted-foreground">Moved</div>
           </CardContent>
         </Card>
         <Card className="text-center">
           <CardContent className="p-4">
-            <div className="text-2xl font-bold text-red-600">{filteredChanges.filter((c: any) => c.changeType === 'cut').length}</div>
+            <div className="text-2xl font-bold text-red-600">{filteredChanges.filter((c: any) => c.type === 'cut').length}</div>
             <div className="text-sm text-muted-foreground">Cut</div>
           </CardContent>
         </Card>
         <Card className="text-center">
           <CardContent className="p-4">
-            <div className="text-2xl font-bold text-primary">{filteredChanges.filter((c: any) => c.acknowledged?.[user?.id]).length}</div>
+            <div className="text-2xl font-bold text-primary">{filteredChanges.filter((c: any) => Object.values(c.acknowledgedBy || {}).some(ack => ack)).length}</div>
             <div className="text-sm text-muted-foreground">Acknowledged</div>
           </CardContent>
         </Card>
@@ -243,7 +254,37 @@ export default function Diffs() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Role</label>
+              <Select value={roleFilter} onValueChange={setRoleFilter}>
+                <SelectTrigger data-testid="select-role-filter">
+                  <SelectValue placeholder="Role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Roles</SelectItem>
+                  <SelectItem value="shop_key">Shop</SelectItem>
+                  <SelectItem value="rigging_key">Rigging</SelectItem>
+                  <SelectItem value="on_set_key">On-Set</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Type</label>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger data-testid="select-type-filter">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="moved">Moved</SelectItem>
+                  <SelectItem value="added">Added</SelectItem>
+                  <SelectItem value="cut">Cut</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="space-y-2">
               <label className="text-sm font-medium">Import Version</label>
               <Select value={selectedVersion} onValueChange={setSelectedVersion}>
@@ -257,22 +298,6 @@ export default function Diffs() {
                       {version.source} v{version.version}
                     </SelectItem>
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Filter by Role</label>
-              <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger data-testid="select-role-filter">
-                  <SelectValue placeholder="Role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Roles</SelectItem>
-                  <SelectItem value="shop_key">Shop Key</SelectItem>
-                  <SelectItem value="rigging_key">Rigging Key</SelectItem>
-                  <SelectItem value="on_set_key">On-Set Key</SelectItem>
-                  <SelectItem value="coordinator">Coordinator</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -375,13 +400,10 @@ export default function Diffs() {
               return (
                 <Card key={change.id} data-testid={`change-card-${change.id}`}>
                   <CardContent className="p-4">
-                    <div className="flex items-start space-x-3">
-                      <Checkbox 
-                        checked={false}
-                        data-testid={`checkbox-acknowledge-${change.id}`}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center space-x-2 mb-2">
+                    <div className="space-y-3">
+                      {/* Change header */}
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center space-x-2">
                           <Icon className="w-4 h-4" />
                           <Badge 
                             variant="secondary"
@@ -400,10 +422,40 @@ export default function Diffs() {
                           )}
                         </div>
                         
-                        <p className="text-sm">{change.description}</p>
+                        <div className="text-xs text-muted-foreground">
+                          {format(new Date(change.createdAt), "MMM d")}
+                        </div>
+                      </div>
+                      
+                      {/* What changed */}
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">{change.description}</p>
+                        <p className="text-sm text-muted-foreground">
+                          <strong>Next step:</strong> {change.suggestedAction}
+                        </p>
+                      </div>
+                      
+                      {/* Inline acknowledge toggles per role */}
+                      <div className="flex items-center justify-between pt-2 border-t">
+                        <div className="flex items-center space-x-4">
+                          {change.affectedRoles?.map((role: string) => (
+                            <div key={role} className="flex items-center space-x-2">
+                              <Checkbox 
+                                id={`ack-${change.id}-${role}`}
+                                checked={change.acknowledgedBy?.[role] || false}
+                                data-testid={`checkbox-acknowledge-${change.id}-${role}`}
+                              />
+                              <Label htmlFor={`ack-${change.id}-${role}`} className="text-xs font-medium">
+                                {role === 'shop_key' ? 'Shop' : 
+                                 role === 'rigging_key' ? 'Rigging' : 
+                                 role === 'on_set_key' ? 'On-Set' : role}
+                              </Label>
+                            </div>
+                          ))}
+                        </div>
                         
-                        <div className="text-xs text-muted-foreground mt-2">
-                          From {version?.source} v{version?.version} • {format(new Date(change.createdAt), "MMM d")}
+                        <div className="text-xs text-muted-foreground">
+                          From {version?.source} v{version?.version}
                         </div>
                       </div>
                     </div>
