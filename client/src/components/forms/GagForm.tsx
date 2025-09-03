@@ -143,9 +143,9 @@ export function GagForm({ open, onOpenChange, gag, sceneId }: GagFormProps) {
   useEffect(() => {
     const allGatesChecked = Object.values(gates).every(gate => gate);
     if (allGatesChecked && status !== "ready" && status !== "blocked") {
-      setStatus("ready");
+      form.setValue("status", "ready");
     }
-  }, [gates, status]);
+  }, [gates, status, form]);
   
   // Show blocker input immediately when status set to blocked
   useEffect(() => {
@@ -153,9 +153,9 @@ export function GagForm({ open, onOpenChange, gag, sceneId }: GagFormProps) {
       setShowBlockerInput(true);
     } else {
       setShowBlockerInput(false);
-      setBlockerReason("");
+      form.setValue("blockerReason", "");
     }
-  }, [status]);
+  }, [status, form]);
   
   const handleGateChange = (gate: string, checked: boolean) => {
     setGates(prev => ({ ...prev, [gate]: checked }));
@@ -164,8 +164,7 @@ export function GagForm({ open, onOpenChange, gag, sceneId }: GagFormProps) {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
-      // TODO: Submit form
-      onOpenChange(false);
+      form.handleSubmit(onSubmit)();
     }
     if (e.key === 'Escape') {
       onOpenChange(false);
@@ -179,93 +178,146 @@ export function GagForm({ open, onOpenChange, gag, sceneId }: GagFormProps) {
           <DialogTitle>Create Gag</DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-6">
-          {/* Basic Info */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Basic Information</h3>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Basic Info */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Basic Information</h3>
+              
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Title</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Enter gag title"
+                        data-testid="input-gag-title"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             
-            <div className="space-y-2">
-              <Label htmlFor="gag-title">Title</Label>
-              <Input 
-                id="gag-title"
-                placeholder="Enter gag title"
-                data-testid="input-gag-title"
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-gag-category">
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="blood">Blood</SelectItem>
+                        <SelectItem value="debris">Debris</SelectItem>
+                        <SelectItem value="fire">Fire</SelectItem>
+                        <SelectItem value="atmo">Atmosphere</SelectItem>
+                        <SelectItem value="water">Water</SelectItem>
+                        <SelectItem value="rigging_mech">Rigging/Mech</SelectItem>
+                        <SelectItem value="pyro">Pyro</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="ownerLane"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Owner Lane</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-gag-owner-lane">
+                          <SelectValue placeholder="Select owner" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="shop">Shop</SelectItem>
+                        <SelectItem value="rigging">Rigging</SelectItem>
+                        <SelectItem value="on_set">On-Set</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
             </div>
             
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="gag-category">Category</Label>
-                <Select>
-                  <SelectTrigger data-testid="select-gag-category">
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="blood">Blood</SelectItem>
-                    <SelectItem value="debris">Debris</SelectItem>
-                    <SelectItem value="fire">Fire</SelectItem>
-                    <SelectItem value="atmo">Atmosphere</SelectItem>
-                    <SelectItem value="water">Water</SelectItem>
-                    <SelectItem value="rigging_mech">Rigging/Mech</SelectItem>
-                    <SelectItem value="pyro">Pyro</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-gag-status">
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="not_started">Not Started</SelectItem>
+                        <SelectItem value="in_progress">In Progress</SelectItem>
+                        <SelectItem value="ready">Ready</SelectItem>
+                        <SelectItem value="blocked">Blocked</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               
-              <div className="space-y-2">
-                <Label htmlFor="gag-owner-lane">Owner Lane</Label>
-                <Select>
-                  <SelectTrigger data-testid="select-gag-owner-lane">
-                    <SelectValue placeholder="Select owner" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="shop">Shop</SelectItem>
-                    <SelectItem value="rigging">Rigging</SelectItem>
-                    <SelectItem value="on_set">On-Set</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="gag-status">Status</Label>
-                <Select value={status} onValueChange={setStatus}>
-                  <SelectTrigger data-testid="select-gag-status">
-                    <SelectValue placeholder="Select status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="not_started">Not Started</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="ready">Ready</SelectItem>
-                    <SelectItem value="blocked">Blocked</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="gag-test-date">Test Date</Label>
-                <Input 
-                  id="gag-test-date"
-                  type="datetime-local"
-                  data-testid="input-gag-test-date"
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="testDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Test Date</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="datetime-local"
+                        data-testid="input-gag-test-date"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
             
             {/* Blocker Reason Input - appears when status is blocked */}
             {showBlockerInput && (
-              <div className="space-y-2">
-                <Label htmlFor="gag-blocker-reason">Blocker Reason</Label>
-                <Textarea 
-                  id="gag-blocker-reason"
-                  placeholder="Describe what's blocking progress..."
-                  value={blockerReason}
-                  onChange={(e) => setBlockerReason(e.target.value)}
-                  data-testid="textarea-gag-blocker-reason"
-                  rows={3}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="blockerReason"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Blocker Reason</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Describe what's blocking progress..."
+                        data-testid="textarea-gag-blocker-reason"
+                        rows={3}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             )}
           </div>
           
@@ -428,26 +480,27 @@ export function GagForm({ open, onOpenChange, gag, sceneId }: GagFormProps) {
             </div>
           </div>
           
-          <div className="flex justify-end space-x-2 pt-4">
-            <Button variant="outline" onClick={() => onOpenChange(false)} className="min-h-11" data-testid="button-cancel-gag">
-              Cancel
-            </Button>
-            <Button 
-              type="submit"
-              disabled={createGagMutation.isPending}
-              className="min-h-11" 
-              data-testid="button-save-gag"
-            >
-              {createGagMutation.isPending ? 
-                (gag ? "Updating..." : "Creating...") : 
-                (gag ? "Update Gag" : "Save Gag")
-              }
-            </Button>
-          </div>
-          <div className="text-xs text-muted-foreground text-center pt-2">
-            Press Enter to save, Esc to close
-          </div>
-        </div>
+            <div className="flex justify-end space-x-2 pt-4">
+              <Button variant="outline" type="button" onClick={() => onOpenChange(false)} className="min-h-11" data-testid="button-cancel-gag">
+                Cancel
+              </Button>
+              <Button 
+                type="submit"
+                disabled={createGagMutation.isPending}
+                className="min-h-11" 
+                data-testid="button-save-gag"
+              >
+                {createGagMutation.isPending ? 
+                  (gag ? "Updating..." : "Creating...") : 
+                  (gag ? "Update Gag" : "Save Gag")
+                }
+              </Button>
+            </div>
+            <div className="text-xs text-muted-foreground text-center pt-2">
+              Press Cmd+Enter to save, Esc to close
+            </div>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
