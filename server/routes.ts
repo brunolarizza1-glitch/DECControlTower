@@ -155,6 +155,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(scenes);
   });
 
+  // Create scene within a specific project
+  app.post("/api/projects/:projectId/scenes", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const sceneData = insertSceneSchema.parse({
+        ...req.body,
+        projectId: projectId // Ensure scene is associated with the correct project
+      });
+      const scene = await storage.createScene(sceneData);
+      res.status(201).json(scene);
+    } catch (error) {
+      console.error("Error creating scene:", error);
+      res.status(400).json({ error: "Invalid scene data" });
+    }
+  });
+
   app.get("/api/scenes/:id", async (req, res) => {
     const scene = await storage.getScene(req.params.id);
     if (!scene) {

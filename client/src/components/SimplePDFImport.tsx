@@ -79,7 +79,7 @@ export function SimplePDFImport({ projectId, onSuccess }: SimplePDFImportProps) 
           // Process and save the scenes directly - create multiple test scenes
           let scenesCreated = 0;
           for (let i = 0; i < Math.min(3, result.parsedData.data.length); i++) {
-            const processResponse = await fetch(`/api/scenes`, {
+            const processResponse = await fetch(`/api/projects/${projectId}/scenes`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -87,8 +87,7 @@ export function SimplePDFImport({ projectId, onSuccess }: SimplePDFImportProps) 
                 location: `Location ${i + 1}`,
                 unit: 'Main',
                 readiness: 'red',
-                notes: `Imported scene ${i + 1} from ${file.name}`,
-                projectId: projectId
+                notes: `Imported scene ${i + 1} from ${file.name}`
               }),
             });
             
