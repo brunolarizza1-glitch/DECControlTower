@@ -64,7 +64,7 @@ export function Navigation() {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col items-center space-y-2 px-2">
       {navigationItems.map((item) => {
         const Icon = item.icon;
         const isActive = location === item.path;
@@ -74,7 +74,7 @@ export function Navigation() {
             key={item.path}
             onClick={() => setLocation(item.path)}
             className={cn(
-              "nav-item w-full justify-start",
+              "nav-item w-full max-w-[200px] justify-start",
               isActive && "active"
             )}
             data-testid={`nav-${item.label.toLowerCase().replace(' ', '-')}`}
