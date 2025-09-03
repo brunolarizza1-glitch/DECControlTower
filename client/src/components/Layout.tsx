@@ -12,6 +12,7 @@ import { ProjectForm } from "./forms/ProjectForm";
 import { UploadScriptWizard } from "./UploadScriptWizard";
 import { ImportScheduleWizard } from "./ImportScheduleWizard";
 import { useState } from "react";
+import decLogo from "@assets/DEC_LOGO+WORDMARK (4)_1756910754965.jpg";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -47,7 +48,7 @@ export function Layout({ children }: LayoutProps) {
             <div className="p-6 border-b border-card-border">
               <div className="flex items-center mb-2">
                 <img 
-                  src="/attached_assets/DEC_LOGO+WORDMARK (4)_1756910754965.jpg" 
+                  src={decLogo} 
                   alt="Dynamic Effects Collective" 
                   className="h-8 w-auto object-contain"
                 />
