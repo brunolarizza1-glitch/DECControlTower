@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/lib/supabase";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -317,8 +318,12 @@ export default function Settings() {
   const handleSaveProfile = async () => {
     setSaveLoading(true);
     try {
-      // Mock profile update - will be implemented with new auth system
-      const error = null;
+      // Update user profile with Supabase
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          name: displayName,
+        }
+      });
       
       if (error) throw error;
 
@@ -396,8 +401,12 @@ export default function Settings() {
       
       const dataUrl = await uploadPromise as string;
 
-      // Mock avatar upload - will be implemented with new auth system
-      const updateError = null;
+      // Update user profile with avatar data URL
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: {
+          avatar_url: dataUrl,
+        }
+      });
       
       if (updateError) throw updateError;
 

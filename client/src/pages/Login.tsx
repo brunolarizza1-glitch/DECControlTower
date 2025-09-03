@@ -30,7 +30,7 @@ export default function Login() {
     setLoading(true);
     try {
       const { error } = isSignUp 
-        ? await signUp(email, password)
+        ? await signUp(email, password, { name: email.split('@')[0], role: 'coordinator' })
         : await signIn(email, password);
 
       if (error) {

@@ -6,13 +6,22 @@ export async function seedDatabase() {
   console.log('🌱 Seeding database...');
   
   try {
-    // Create default user
-    const [user] = await db.insert(users).values({
-      username: 'johndoe',
-      email: 'john@studio.com',
-      role: 'coordinator',
-      name: 'John Doe'
-    }).returning();
+    // Check if user already exists
+    const existingUser = await db.select().from(users).where(eq(users.username, 'johndoe')).limit(1);
+    let user;
+    
+    if (existingUser.length === 0) {
+      // Create default user only if it doesn't exist
+      const [newUser] = await db.insert(users).values({
+        username: 'johndoe',
+        email: 'john@studio.com',
+        role: 'coordinator',
+        name: 'John Doe'
+      }).returning();
+      user = newUser;
+    } else {
+      user = existingUser[0];
+    }
 
     // Create default project
     const [project] = await db.insert(projects).values({

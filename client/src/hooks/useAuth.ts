@@ -1,50 +1,99 @@
 import { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
+import type { User as SupabaseUser } from '@supabase/supabase-js';
 
-export interface AuthUser {
+export interface User {
   id: string;
   name: string;
   email: string;
-  role: string;
-  avatar?: string | null;
+  role: 'coordinator' | 'shop_key' | 'rigging_key' | 'on_set_key';
+  avatar?: string;
 }
 
 export function useAuth() {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // For now, simulate a logged-in coordinator user
-    // This will be replaced with proper authentication later
-    const mockUser: AuthUser = {
-      id: 'user-1',
-      name: 'John Doe',
-      email: 'john@studio.com',
-      role: 'coordinator',
-      avatar: null
-    };
-    
-    setUser(mockUser);
-    setLoading(false);
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        setUser(mapSupabaseUserToUser(session.user));
+      }
+      setLoading(false);
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (session?.user) {
+          setUser(mapSupabaseUserToUser(session.user));
+        } else {
+          setUser(null);
+        }
+        setLoading(false);
+      }
+    );
+
+    return () => subscription.unsubscribe();
   }, []);
 
+  const mapSupabaseUserToUser = (supabaseUser: SupabaseUser): User => {
+    return {
+      id: supabaseUser.id,
+      name: supabaseUser.user_metadata?.name || supabaseUser.email?.split('@')[0] || 'Unknown',
+      email: supabaseUser.email || '',
+      role: supabaseUser.user_metadata?.role || 'coordinator',
+      avatar: supabaseUser.user_metadata?.avatar_url || ''
+    };
+  };
+
   const signIn = async (email: string, password: string) => {
-    // Mock sign in - will be implemented with new auth system
-    return { error: null };
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      return { error };
+    } catch (error) {
+      return { error: error as Error };
+    }
   };
 
-  const signUp = async (email: string, password: string, metadata?: { full_name?: string }) => {
-    // Mock sign up - will be implemented with new auth system
-    return { error: null };
-  };
-
-  const signInWithGoogle = async () => {
-    // Mock Google sign in - will be implemented with new auth system
-    return { error: null };
+  const signUp = async (email: string, password: string, userData: { name: string; role: User['role'] }) => {
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            name: userData.name,
+            role: userData.role,
+          }
+        }
+      });
+      return { error };
+    } catch (error) {
+      return { error: error as Error };
+    }
   };
 
   const signOut = async () => {
-    setUser(null);
-    return { error: null };
+    await supabase.auth.signOut();
+  };
+
+  const signInWithGoogle = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin
+        }
+      });
+      return { error };
+    } catch (error) {
+      return { error: error as Error };
+    }
   };
 
   return {
@@ -52,7 +101,7 @@ export function useAuth() {
     loading,
     signIn,
     signUp,
-    signInWithGoogle,
     signOut,
+    signInWithGoogle,
   };
 }
