@@ -273,7 +273,7 @@ function ProjectManagement() {
 }
 
 export default function Settings() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
@@ -681,7 +681,7 @@ export default function Settings() {
                 variant="outline" 
                 onClick={async () => {
                   try {
-                    await supabase.auth.signOut();
+                    await signOut();
                     toast({
                       title: "Signed out",
                       description: "You have been signed out successfully.",
