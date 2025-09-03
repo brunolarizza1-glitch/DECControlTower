@@ -5,25 +5,43 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { StatusChip } from "@/components/StatusChip";
 import { TrafficLight } from "@/components/TrafficLight";
 import { useState } from "react";
-import { format, startOfWeek, addDays, isSameDay } from "date-fns";
+import { format, startOfWeek, addDays, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, isToday } from "date-fns";
 import { cn } from "@/lib/utils";
 import { CalendarData, StatusType, LaneType } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Users } from "lucide-react";
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export default function Calendar() {
   const [viewMode, setViewMode] = useState<"week" | "month">("week");
+  const [currentView, setCurrentView] = useState<"calendar" | "assignments">("calendar");
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [unitFilter, setUnitFilter] = useState("all");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [currentWeek, setCurrentWeek] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(new Date());
 
   const { data: calendarData, isLoading } = useQuery<CalendarData>({
     queryKey: ["/api/projects/project-1/calendar"],
   });
+  
+  const { data: allTasks } = useQuery({
+    queryKey: ["/api/projects/project-1/tasks"],
+  });
+  
+  const { data: allGags } = useQuery({
+    queryKey: ["/api/projects/project-1/gags"],
+  });
 
-  const weekStart = startOfWeek(currentWeek, { weekStartsOn: 1 }); // Monday
+  const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 }); // Monday
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  
+  const monthStart = startOfMonth(currentDate);
+  const monthEnd = endOfMonth(currentDate);
+  const monthDays = eachDayOfInterval({ start: monthStart, end: monthEnd });
 
   const getLaneClass = (type: string): string => {
     switch (type.toLowerCase()) {
@@ -52,6 +70,52 @@ export default function Calendar() {
     if (!calendarData) return { scenes: [], gags: [] };
     const dateKey = format(date, "yyyy-MM-dd");
     return calendarData[dateKey] || { scenes: [], gags: [] };
+  };
+  
+  const filterItems = (scenes: any[], gags: any[]) => {
+    let filteredGags = gags;
+    
+    if (roleFilter !== "all") {
+      filteredGags = filteredGags.filter(gag => 
+        gag.ownerLane?.includes(roleFilter.replace('_key', '')) || 
+        gag.ownerLane === roleFilter
+      );
+    }
+    
+    if (statusFilter !== "all") {
+      if (statusFilter === "blocked") {
+        filteredGags = filteredGags.filter(gag => gag.status === "red" || gag.status === "blocked");
+      } else {
+        filteredGags = filteredGags.filter(gag => gag.status === statusFilter);
+      }
+    }
+    
+    if (unitFilter !== "all") {
+      const filteredScenes = scenes.filter(scene => scene.unit === unitFilter);
+      const sceneIds = filteredScenes.map(s => s.id);
+      filteredGags = filteredGags.filter(gag => sceneIds.includes(gag.sceneId));
+    }
+    
+    return { scenes, gags: filteredGags };
+  };
+  
+  const getTasksByRole = (role: string) => {
+    if (!allTasks) return [];
+    return allTasks.filter((task: any) => {
+      if (statusFilter === "blocked" && task.status !== "red" && task.status !== "blocked") {
+        return false;
+      }
+      return task.ownerLane?.includes(role) || task.assignee?.toLowerCase().includes(role);
+    });
+  };
+  
+  const navigateDate = (direction: 'prev' | 'next') => {
+    const amount = viewMode === 'week' ? 7 : 30;
+    setCurrentDate(prev => {
+      const newDate = new Date(prev);
+      newDate.setDate(newDate.getDate() + (direction === 'next' ? amount : -amount));
+      return newDate;
+    });
   };
 
   const getSelectedDayData = () => {
@@ -96,148 +160,344 @@ export default function Calendar() {
           </div>
         </div>
 
-        {/* Calendar Filters */}
-        <div className="flex items-center space-x-3">
+        {/* View Toggle */}
+        <Tabs value={currentView} onValueChange={(v) => setCurrentView(v as "calendar" | "assignments")} className="ml-4">
+          <TabsList>
+            <TabsTrigger value="calendar" data-testid="tab-calendar">
+              <CalendarIcon className="w-4 h-4 mr-2" />
+              Calendar
+            </TabsTrigger>
+            <TabsTrigger value="assignments" data-testid="tab-assignments">
+              <Users className="w-4 h-4 mr-2" />
+              Assignments
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        
+        {/* Navigation */}
+        <div className="flex items-center space-x-2">
+          <Button variant="outline" size="sm" onClick={() => navigateDate('prev')} data-testid="button-nav-prev">
+            <ChevronLeft className="w-4 h-4" />
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => navigateDate('next')} data-testid="button-nav-next">
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+          <span className="text-sm font-medium min-w-[120px] text-center">
+            {format(currentDate, viewMode === 'week' ? 'MMM d, yyyy' : 'MMMM yyyy')}
+          </span>
+        </div>
+        
+        {/* Filters */}
+        <div className="flex items-center space-x-2">
           <span className="text-sm font-medium">Filters:</span>
           <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="w-32" data-testid="select-role-filter">
+            <SelectTrigger className="w-28" data-testid="select-role-filter">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Roles</SelectItem>
-              <SelectItem value="shop">Shop Key</SelectItem>
-              <SelectItem value="rigging">Rigging Key</SelectItem>
-              <SelectItem value="on_set">On-Set Key</SelectItem>
+              <SelectItem value="shop">Shop</SelectItem>
+              <SelectItem value="rigging">Rigging</SelectItem>
+              <SelectItem value="on_set">On-Set</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Select value={unitFilter} onValueChange={setUnitFilter}>
+            <SelectTrigger className="w-24" data-testid="select-unit-filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Units</SelectItem>
+              <SelectItem value="1st">1st Unit</SelectItem>
+              <SelectItem value="2nd">2nd Unit</SelectItem>
+              <SelectItem value="VFX">VFX Unit</SelectItem>
             </SelectContent>
           </Select>
           
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-32" data-testid="select-status-filter">
+            <SelectTrigger className="w-28" data-testid="select-status-filter">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="blocked">Only Reds</SelectItem>
-              <SelectItem value="in_progress">In Progress</SelectItem>
-              <SelectItem value="ready">Ready</SelectItem>
+              <SelectItem value="in_progress">Amber</SelectItem>
+              <SelectItem value="ready">Green</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
 
-      {/* Calendar Grid */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
-        {/* Calendar Header Row */}
-        <div className="grid grid-cols-7 bg-secondary">
-          {DAYS_OF_WEEK.map((day) => (
-            <div key={day} className="p-4 border-r border-border font-medium text-center last:border-r-0">
-              {day}
-            </div>
-          ))}
-        </div>
+      {currentView === "calendar" ? (
+        /* Calendar Grid */
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          {/* Calendar Header Row */}
+          <div className="grid grid-cols-7 bg-secondary">
+            {DAYS_OF_WEEK.map((day) => (
+              <div key={day} className="p-4 border-r border-border font-medium text-center last:border-r-0">
+                {day}
+              </div>
+            ))}
+          </div>
 
-        {/* Calendar Week */}
-        <div className="grid grid-cols-7 min-h-[600px]">
-          {weekDays.map((date, index) => {
-            const dayData = getDayData(date);
-            const dateKey = format(date, "yyyy-MM-dd");
+          {/* Calendar Days */}
+          {viewMode === "week" ? (
+            <div className="grid grid-cols-7 min-h-[600px]">
+              {weekDays.map((date) => {
+                const dayData = getDayData(date);
+                const filteredData = filterItems(dayData.scenes, dayData.gags);
+                const dateKey = format(date, "yyyy-MM-dd");
+                
+                return (
+                  <div
+                    key={dateKey}
+                    className={cn(
+                      "border-r border-border p-2 space-y-2 last:border-r-0 cursor-pointer hover:bg-muted/20",
+                      isToday(date) && "bg-primary/5"
+                    )}
+                    onClick={() => setSelectedDay(dateKey)}
+                  >
+                    <div className={cn(
+                      "text-sm font-medium mb-2",
+                      isToday(date) && "text-primary font-bold"
+                    )} data-testid={`date-${dateKey}`}>
+                      {format(date, "MMM d")}
+                    </div>
+                    
+                    {/* Scene/Gag Cards */}
+                    {filteredData.scenes.map((scene) => {
+                      const sceneGags = filteredData.gags.filter(gag => gag.sceneId === scene.id);
+                      
+                      return sceneGags.map((gag) => {
+                        const laneType = determineLaneType(scene, gag);
+                        const laneClass = getLaneClass(laneType);
+                        
+                        return (
+                          <div
+                            key={`${scene.id}-${gag.id}`}
+                            className={cn(
+                              "p-2 rounded text-xs hover:shadow-md transition-shadow",
+                              laneClass
+                            )}
+                            data-testid={`calendar-item-${scene.number}-${gag.title.replace(/\s+/g, '-').toLowerCase()}`}
+                          >
+                            <div className="font-medium">Scene {scene.number}</div>
+                            <div className="text-muted-foreground">
+                              {laneType.charAt(0).toUpperCase() + laneType.slice(1)}: {gag.title}
+                            </div>
+                            <div className="flex items-center mt-1">
+                              <TrafficLight status={gag.status as StatusType} size="sm" className="mr-2" />
+                              <Badge variant={gag.status === 'red' ? 'destructive' : gag.status === 'amber' ? 'secondary' : 'default'} className="text-xs">
+                                {gag.ownerLane?.replace('_', ' ') || 'Unassigned'}
+                              </Badge>
+                            </div>
+                          </div>
+                        );
+                      });
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            /* Month View */
+            <div className="grid grid-cols-7 gap-px bg-border">
+              {monthDays.map((date) => {
+                const dayData = getDayData(date);
+                const filteredData = filterItems(dayData.scenes, dayData.gags);
+                const dateKey = format(date, "yyyy-MM-dd");
+                const totalItems = filteredData.gags.length;
+                
+                return (
+                  <div
+                    key={dateKey}
+                    className={cn(
+                      "bg-card p-2 min-h-[100px] cursor-pointer hover:bg-muted/20",
+                      isToday(date) && "bg-primary/10"
+                    )}
+                    onClick={() => setSelectedDay(dateKey)}
+                  >
+                    <div className={cn(
+                      "text-sm font-medium mb-1",
+                      isToday(date) && "text-primary font-bold"
+                    )}>
+                      {format(date, "d")}
+                    </div>
+                    {totalItems > 0 && (
+                      <div className="space-y-1">
+                        <Badge variant="outline" className="text-xs">
+                          {totalItems} item{totalItems !== 1 ? 's' : ''}
+                        </Badge>
+                        {filteredData.gags.slice(0, 2).map((gag) => (
+                          <div key={gag.id} className="text-xs p-1 bg-muted/50 rounded truncate">
+                            <TrafficLight status={gag.status as StatusType} size="sm" className="inline mr-1" />
+                            {gag.title}
+                          </div>
+                        ))}
+                        {totalItems > 2 && (
+                          <div className="text-xs text-muted-foreground">+{totalItems - 2} more</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Assignments Board */
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {["shop", "rigging", "on_set"].map((role) => {
+            const roleTasks = getTasksByRole(role);
             
             return (
-              <div
-                key={dateKey}
-                className="border-r border-border p-2 space-y-2 last:border-r-0"
-              >
-                <div className="text-sm font-medium mb-2" data-testid={`date-${dateKey}`}>
-                  {format(date, "MMM d")}
-                </div>
-                
-                {/* Scene/Gag Cards */}
-                {dayData.scenes.map((scene) => {
-                  const sceneGags = dayData.gags.filter(gag => gag.sceneId === scene.id);
-                  
-                  return sceneGags.map((gag) => {
-                    const laneType = determineLaneType(scene, gag);
-                    const laneClass = getLaneClass(laneType);
-                    
-                    return (
-                      <div
-                        key={`${scene.id}-${gag.id}`}
-                        className={cn(
-                          "p-2 rounded text-xs cursor-pointer hover:shadow-md transition-shadow",
-                          laneClass
-                        )}
-                        onClick={() => setSelectedDay(dateKey)}
-                        data-testid={`calendar-item-${scene.number}-${gag.title.replace(/\s+/g, '-').toLowerCase()}`}
-                      >
-                        <div className="font-medium">Scene {scene.number}</div>
-                        <div className="text-muted-foreground">
-                          {laneType.charAt(0).toUpperCase() + laneType.slice(1)}: {gag.title}
-                        </div>
-                        <div className="flex items-center mt-1">
-                          <TrafficLight status={gag.status as StatusType} size="sm" className="mr-2" />
-                          <StatusChip status={gag.status as StatusType} className="text-xs px-2 py-0.5" />
-                        </div>
+              <Card key={role} className="h-fit">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center justify-between">
+                    <span className="capitalize">{role.replace('_', '-')} Key</span>
+                    <Badge variant="outline">{roleTasks.length} tasks</Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 max-h-[600px] overflow-y-auto" data-testid={`swimlane-${role}`}>
+                  {roleTasks.length > 0 ? roleTasks.map((task: any) => (
+                    <Card key={task.id} className={cn(
+                      "p-3",
+                      task.status === 'red' || task.status === 'blocked' ? 'border-red-200 bg-red-50' :
+                      task.status === 'amber' || task.status === 'in_progress' ? 'border-yellow-200 bg-yellow-50' :
+                      'border-green-200 bg-green-50'
+                    )} data-testid={`task-card-${task.id}`}>
+                      <div className="flex items-start justify-between mb-2">
+                        <h4 className="font-medium text-sm">{task.title}</h4>
+                        <StatusChip status={task.status as StatusType} />
                       </div>
-                    );
-                  });
-                })}
-              </div>
+                      {task.dueDate && (
+                        <div className="text-xs text-muted-foreground mb-2">
+                          Due: {format(new Date(task.dueDate), 'MMM d')}
+                        </div>
+                      )}
+                      <div className="text-xs text-muted-foreground mb-2">
+                        Scene: {task.sceneNumber || 'TBD'} | Gag: {task.gagTitle || 'General'}  
+                      </div>
+                      {(task.status === 'red' || task.status === 'blocked') && task.blockerReason && (
+                        <div className="text-xs text-red-600 bg-red-100 p-2 rounded mt-2">
+                          <strong>Blocked:</strong> {task.blockerReason}
+                        </div>
+                      )}
+                    </Card>
+                  )) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No tasks assigned
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             );
           })}
         </div>
-      </div>
+      )}
 
-      {/* Legend */}
-      <div className="mt-6 flex items-center justify-center space-x-8">
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-4 rounded" style={{ backgroundColor: "hsl(var(--prep))" }}></div>
-          <span className="text-sm">Prep</span>
+      {/* Legend - only show for calendar view */}
+      {currentView === "calendar" && (
+        <div className="mt-6 flex items-center justify-center space-x-8">
+          <div className="flex items-center space-x-2">
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: "hsl(var(--prep))" }}></div>
+            <span className="text-sm">Prep</span>
+          </div>
+          <div className="flex items-center space-x-2">
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: "hsl(var(--test))" }}></div>
+            <span className="text-sm">Test</span>
+          </div>
+          <div className="flex items-center space-x-2">
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: "hsl(var(--shoot))" }}></div>
+            <span className="text-sm">Shoot</span>
+          </div>
         </div>
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-4 rounded" style={{ backgroundColor: "hsl(var(--test))" }}></div>
-          <span className="text-sm">Test</span>
-        </div>
-        <div className="flex items-center space-x-2">
-          <div className="w-4 h-4 rounded" style={{ backgroundColor: "hsl(var(--shoot))" }}></div>
-          <span className="text-sm">Shoot</span>
-        </div>
-      </div>
+      )}
 
       {/* Day Detail Modal */}
       <Dialog open={!!selectedDay} onOpenChange={() => setSelectedDay(null)}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden" data-testid="dialog-day-detail">
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden" data-testid="dialog-day-detail">
           <DialogHeader>
-            <DialogTitle>
-              {selectedDay && format(new Date(selectedDay), "MMMM d, yyyy")}
+            <DialogTitle className="flex items-center justify-between">
+              <span>{selectedDay && format(new Date(selectedDay), "MMMM d, yyyy")}</span>
+              <Badge variant="outline">
+                {getSelectedDayData().scenes.length} scene{getSelectedDayData().scenes.length !== 1 ? 's' : ''}, {getSelectedDayData().gags.length} gag{getSelectedDayData().gags.length !== 1 ? 's' : ''}
+              </Badge>
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 overflow-auto max-h-96">
-            {getSelectedDayData().scenes.map((scene) => {
-              const sceneGags = getSelectedDayData().gags.filter(gag => gag.sceneId === scene.id);
-              
-              return (
-                <div key={scene.id} className="bg-secondary rounded-lg p-4" data-testid={`scene-card-${scene.number}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-medium">Scene {scene.number} - {scene.location}</h4>
-                    <TrafficLight status={scene.readiness as StatusType} />
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    Unit: {scene.unit} | Location: {scene.location}
-                  </p>
-                  <div className="space-y-2">
-                    {sceneGags.map((gag) => (
-                      <div key={gag.id} className="flex items-center justify-between">
-                        <span className="text-sm">{gag.title}</span>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 overflow-auto max-h-[60vh]">
+            {/* Scenes Column */}
+            <div>
+              <h3 className="font-semibold mb-3 flex items-center">
+                <CalendarIcon className="w-4 h-4 mr-2" />
+                Scenes
+              </h3>
+              <div className="space-y-3">
+                {getSelectedDayData().scenes.map((scene) => (
+                  <Card key={scene.id} className="p-3" data-testid={`scene-card-${scene.number}`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium">Scene {scene.number}</h4>
+                      <TrafficLight status={scene.readiness as StatusType} />
+                    </div>
+                    <div className="text-sm text-muted-foreground space-y-1">
+                      <div>Unit: {scene.unit}</div>
+                      <div>Location: {scene.location}</div>
+                      <div>Pages: {scene.pages || 'TBD'}</div>
+                    </div>
+                  </Card>
+                ))}
+                {getSelectedDayData().scenes.length === 0 && (
+                  <p className="text-center text-muted-foreground py-8">No scenes scheduled</p>
+                )}
+              </div>
+            </div>
+            
+            {/* Gags Column */}
+            <div>
+              <h3 className="font-semibold mb-3 flex items-center">
+                <Users className="w-4 h-4 mr-2" />
+                Gags
+              </h3>
+              <div className="space-y-3">
+                {getSelectedDayData().gags.map((gag) => {
+                  const scene = getSelectedDayData().scenes.find(s => s.id === gag.sceneId);
+                  const laneType = scene ? determineLaneType(scene, gag) : 'prep';
+                  
+                  return (
+                    <Card key={gag.id} className={cn(
+                      "p-3",
+                      laneType === 'prep' && "border-l-4 border-l-prep",
+                      laneType === 'test' && "border-l-4 border-l-test",
+                      laneType === 'shoot' && "border-l-4 border-l-shoot"
+                    )} data-testid={`gag-card-${gag.id}`}>
+                      <div className="flex items-start justify-between mb-2">
+                        <h4 className="font-medium">{gag.title}</h4>
                         <StatusChip status={gag.status as StatusType} />
                       </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+                      <div className="text-sm text-muted-foreground space-y-1">
+                        <div>Scene {scene?.number || '?'}</div>
+                        <div className="flex items-center space-x-2">
+                          <Badge variant="secondary" className="text-xs">{gag.category}</Badge>
+                          <Badge variant="outline" className="text-xs">{laneType}</Badge>
+                          <Badge variant="outline" className="text-xs">{gag.ownerLane?.replace('_', ' ') || 'Unassigned'}</Badge>
+                        </div>
+                        {gag.testDate && (
+                          <div className="text-xs">Test: {format(new Date(gag.testDate), 'MMM d')}</div>
+                        )}
+                      </div>
+                    </Card>
+                  );
+                })}
+                {getSelectedDayData().gags.length === 0 && (
+                  <p className="text-center text-muted-foreground py-8">No gags scheduled</p>
+                )}
+              </div>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }

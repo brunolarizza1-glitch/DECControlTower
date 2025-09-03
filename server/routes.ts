@@ -125,6 +125,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(tasks);
   });
 
+  app.get("/api/projects/:projectId/tasks", async (req, res) => {
+    const tasks = await storage.getTasksByProject(req.params.projectId);
+    res.json(tasks);
+  });
+
   app.post("/api/tasks", async (req, res) => {
     try {
       const taskData = insertTaskSchema.parse(req.body);

@@ -39,6 +39,7 @@ export interface IStorage {
   getTask(id: string): Promise<Task | undefined>;
   getTasksByGag(gagId: string): Promise<Task[]>;
   getTasksByUser(userId: string): Promise<Task[]>;
+  getTasksByProject(projectId: string): Promise<Task[]>;
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: string, updates: Partial<Task>): Promise<Task | undefined>;
   
@@ -136,17 +137,18 @@ export class MemStorage implements IStorage {
     // Create some sample gags
     const gag1: Gag = {
       id: "gag-1",
+      projectId: "project-1",
       sceneId: "scene-1",
       title: "Glass Break",
       category: "debris",
       risk: "M",
       ownerLane: "rigging",
-      status: "in_progress",
+      status: "blocked",
       testDate: new Date("2024-12-17"),
       packList: "Breakaway glass panels, safety equipment",
       nextMilestone: "Test execution",
-      blockerReason: null,
-      materialsInHand: true,
+      blockerReason: "Waiting for specialized glass supplier",
+      materialsInHand: false,
       buildDone: true,
       testPassed: false,
       safetyDone: false,
@@ -155,7 +157,8 @@ export class MemStorage implements IStorage {
     };
 
     const gag2: Gag = {
-      id: "gag-2",
+      id: "gag-2", 
+      projectId: "project-1",
       sceneId: "scene-2",
       title: "Blood Spray",
       category: "blood",
@@ -176,6 +179,89 @@ export class MemStorage implements IStorage {
 
     this.gags.set(gag1.id, gag1);
     this.gags.set(gag2.id, gag2);
+
+    // Create sample tasks with role assignments and various statuses
+    const tasks: Task[] = [
+      {
+        id: "task-1",
+        gagId: "gag-1",
+        title: "Source breakaway glass panels",
+        description: "Order specialized sugar glass for warehouse sequence",
+        assignedTo: "rigging-user",
+        ownerLane: "rigging",
+        status: "blocked",
+        dueDate: new Date("2024-12-16"),
+        blockerReason: "Supplier out of stock until Dec 20",
+        priority: "high",
+        createdAt: new Date(),
+      },
+      {
+        id: "task-2", 
+        gagId: "gag-1",
+        title: "Install safety nets around glass break area",
+        description: "Set up protective barriers for crew safety",
+        assignedTo: "rigging-user",
+        ownerLane: "rigging",
+        status: "in_progress",
+        dueDate: new Date("2024-12-17"),
+        priority: "high",
+        createdAt: new Date(),
+      },
+      {
+        id: "task-3",
+        gagId: "gag-2", 
+        title: "Test blood pump pressure settings",
+        description: "Calibrate pump for proper spray velocity",
+        assignedTo: "shop-user",
+        ownerLane: "shop",
+        status: "ready",
+        dueDate: new Date("2024-12-17"),
+        priority: "medium",
+        createdAt: new Date(),
+      },
+      {
+        id: "task-4",
+        gagId: "gag-2",
+        title: "Mix blood formula to match hero's costume",
+        description: "Create custom blood color for continuity",
+        assignedTo: "shop-user", 
+        ownerLane: "shop",
+        status: "blocked",
+        dueDate: new Date("2024-12-16"),
+        blockerReason: "Waiting for costume fabric sample from wardrobe",
+        priority: "medium",
+        createdAt: new Date(),
+      },
+      {
+        id: "task-5",
+        gagId: "gag-1",
+        title: "Reset glass panels after rehearsal",
+        description: "Replace and reset breakaway elements",
+        assignedTo: "on-set-user",
+        ownerLane: "on_set", 
+        status: "ready",
+        dueDate: new Date("2024-12-18"),
+        priority: "high",
+        createdAt: new Date(),
+      },
+      {
+        id: "task-6",
+        gagId: "gag-2",
+        title: "Set up blood hit on actor's mark",
+        description: "Position tubing and trigger system",
+        assignedTo: "on-set-user",
+        ownerLane: "on_set",
+        status: "blocked", 
+        dueDate: new Date("2024-12-19"),
+        blockerReason: "Actor not available for fitting until morning of shoot",
+        priority: "high",
+        createdAt: new Date(),
+      }
+    ];
+
+    tasks.forEach(task => {
+      this.tasks.set(task.id, task);
+    });
   }
 
   // User methods
@@ -275,6 +361,12 @@ export class MemStorage implements IStorage {
 
   async getTasksByUser(userId: string): Promise<Task[]> {
     return Array.from(this.tasks.values()).filter(task => task.assignedTo === userId);
+  }
+
+  async getTasksByProject(projectId: string): Promise<Task[]> {
+    const projectGags = Array.from(this.gags.values()).filter(gag => gag.projectId === projectId);
+    const gagIds = projectGags.map(gag => gag.id);
+    return Array.from(this.tasks.values()).filter(task => gagIds.includes(task.gagId));
   }
 
   async createTask(insertTask: InsertTask): Promise<Task> {
