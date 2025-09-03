@@ -162,14 +162,14 @@ export default function Scenes() {
 
   const getGagsCount = (sceneId: string) => {
     if (!allGags) return 0;
-    return allGags.filter((gag: any) => gag.sceneId === sceneId).length;
+    return (allGags as any[]).filter((gag: any) => gag.sceneId === sceneId).length;
   };
 
   // Filter scenes based on current filter settings
   const filteredScenes = useMemo(() => {
     if (!scenes) return [];
     
-    return scenes.filter((scene: any) => {
+    return (scenes as any[]).filter((scene: any) => {
       // Unit filter
       if (unitFilter !== "all" && scene.unit !== unitFilter) {
         return false;
@@ -359,7 +359,6 @@ export default function Scenes() {
                   <TrafficLight 
                     status={scene.readiness as StatusType} 
                     size="sm"
-                    showLabel={false}
                   />
                 </TableCell>
                 <TableCell className="text-right">
@@ -428,7 +427,7 @@ export default function Scenes() {
       {!filteredScenes?.length && (
         <div className="py-12 bg-card border border-border rounded-lg">
           <div className="px-6">
-            <p className="text-muted-foreground mb-4 text-left">{scenes?.length ? "No scenes match the current filters." : "No scenes yet. Import a schedule to populate this list."}</p>
+            <p className="text-muted-foreground mb-4 text-left">{(scenes as any[])?.length ? "No scenes match the current filters." : "No scenes yet. Import a schedule to populate this list."}</p>
             <Button onClick={() => setShowSceneForm(true)} data-testid="button-add-first-scene">
               <Plus className="w-4 h-4 mr-2" />
               Add First Scene
@@ -603,7 +602,7 @@ FADE OUT.`}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {allGags?.filter((gag: any) => gag.sceneId === selectedScene?.id).map((gag: any) => (
+                    {(allGags as any[])?.filter((gag: any) => gag.sceneId === selectedScene?.id).map((gag: any) => (
                       <TableRow key={gag.id} className="hover:bg-muted/25">
                         <TableCell className="font-medium">{gag.title}</TableCell>
                         <TableCell>
