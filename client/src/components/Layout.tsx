@@ -45,7 +45,14 @@ export function Layout({ children }: LayoutProps) {
           <div className="flex flex-col h-full">
             {/* Logo Section */}
             <div className="p-6 border-b border-card-border">
-              <h1 className="title">DEC Control Tower</h1>
+              <div className="flex items-center mb-2">
+                <img 
+                  src="/attached_assets/DEC_LOGO+WORDMARK (4)_1756910754965.jpg" 
+                  alt="Dynamic Effects Collective" 
+                  className="h-8 w-auto object-contain"
+                />
+              </div>
+              <h1 className="title text-lg">Control Tower</h1>
               <p className="text-sm text-muted-foreground mt-1">SPFX Planning</p>
             </div>
 
