@@ -71,14 +71,27 @@ export function useAuth() {
   };
 
   const signInWithGoogle = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/`,
-        skipBrowserRedirect: false
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+          skipBrowserRedirect: false,
+          scopes: 'email profile'
+        }
+      });
+      
+      if (error) {
+        console.error('Google OAuth error:', error);
+        return { error };
       }
-    });
-    return { error };
+      
+      // The redirect should happen automatically
+      return { error: null };
+    } catch (err) {
+      console.error('Google sign-in failed:', err);
+      return { error: err };
+    }
   };
 
   const signOut = async () => {
