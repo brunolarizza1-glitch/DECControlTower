@@ -202,14 +202,16 @@ export function Layout({ children }: LayoutProps) {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem data-testid="button-sign-out" onClick={async () => {
+                  console.log('User clicked sign out');
                   try {
                     await signOut();
+                    console.log('SignOut completed, redirecting...');
                   } catch (error) {
-                    console.error('Sign out error:', error);
-                  } finally {
-                    // Always redirect regardless of success/failure
-                    window.location.href = '/';
+                    console.error('Sign out error (but redirecting anyway):', error);
                   }
+                  
+                  // Force reload to clear any remaining state
+                  window.location.reload();
                 }}>
                   <LogOut className="w-4 h-4 mr-2" />
                   Sign Out
