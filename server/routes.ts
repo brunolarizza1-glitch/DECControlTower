@@ -471,6 +471,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Process and save schedule data
+  app.post("/api/projects/:projectId/schedule/process", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { parsedData, fieldMappings, sourceType } = req.body;
+
+      if (!parsedData || !parsedData.data) {
+        return res.status(400).json({ error: 'No parsed data provided' });
+      }
+
+      let scenesCreated = 0;
+      const errors: string[] = [];
+
+      // Process each row from the parsed data
+      for (const [index, row] of parsedData.data.entries()) {
+        try {
+          // Map the fields using the provided field mappings
+          const mappedData: any = {};
+          
+          Object.entries(fieldMappings as Record<string, string>).forEach(([csvColumn, targetField]) => {
+            if (row[csvColumn] !== undefined && row[csvColumn] !== null && row[csvColumn] !== '') {
+              mappedData[targetField] = row[csvColumn];
+            }
+          });
+
+          // Only create scene if we have essential data
+          if (mappedData.scene_number || mappedData.shoot_date || mappedData.location) {
+            // Generate a scene ID if not provided
+            const sceneId = `scene-${Date.now()}-${index}`;
+            
+            const sceneData = {
+              id: sceneId,
+              number: mappedData.scene_number || `Scene ${index + 1}`,
+              projectId: projectId,
+              location: mappedData.location || '',
+              shootDate: mappedData.shoot_date ? new Date(mappedData.shoot_date) : null,
+              unit: mappedData.unit || 'Main',
+              pages: '1',
+              readiness: 'red' as const,
+              notes: '',
+              timeOfDay: 'Day',
+              isOmitted: false,
+              createdAt: new Date(),
+              updatedAt: new Date()
+            };
+
+            await storage.createScene(sceneData);
+            scenesCreated++;
+          }
+        } catch (rowError) {
+          console.error(`Error processing row ${index}:`, rowError);
+          errors.push(`Row ${index + 1}: ${rowError instanceof Error ? rowError.message : 'Processing failed'}`);
+        }
+      }
+
+      res.json({
+        success: true,
+        scenesCreated,
+        totalRows: parsedData.data.length,
+        errors: errors.length > 0 ? errors : undefined
+      });
+
+    } catch (error) {
+      console.error('Schedule process error:', error);
+      res.status(500).json({ 
+        error: 'Failed to process schedule data',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Enhanced document extraction endpoint
   app.post("/api/documents/extract", upload.single('file'), async (req, res) => {
     try {

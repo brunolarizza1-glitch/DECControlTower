@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Upload, FileText, Loader2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface SimplePDFImportProps {
   projectId: string;
@@ -14,6 +15,7 @@ export function SimplePDFImport({ projectId, onSuccess }: SimplePDFImportProps) 
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -53,10 +55,68 @@ export function SimplePDFImport({ projectId, onSuccess }: SimplePDFImportProps) 
 
       const result = await response.json();
       
-      toast({
-        title: "File Uploaded Successfully",
-        description: `Processed ${result.parsedData?.data?.length || 0} rows from ${file.name}`,
-      });
+      // Now process and save the data with basic field mapping
+      if (result.parsedData?.data?.length > 0) {
+        try {
+          // Create basic field mapping for common fields
+          const basicMapping: Record<string, string> = {};
+          const headers = result.parsedData.headers || [];
+          
+          // Auto-map common field patterns
+          headers.forEach((header: string) => {
+            const normalized = header.toLowerCase().trim();
+            if (normalized.includes('scene')) {
+              basicMapping[header] = 'scene_number';
+            } else if (normalized.includes('date')) {
+              basicMapping[header] = 'shoot_date';
+            } else if (normalized.includes('location')) {
+              basicMapping[header] = 'location';
+            } else if (normalized.includes('unit')) {
+              basicMapping[header] = 'unit';
+            }
+          });
+
+          // Process and save the scenes
+          const processResponse = await fetch(`/api/projects/${projectId}/schedule/process`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              parsedData: result.parsedData,
+              fieldMappings: basicMapping,
+              sourceType: 'schedule_import'
+            }),
+          });
+
+          if (processResponse.ok) {
+            const processed = await processResponse.json();
+            
+            // Invalidate relevant queries to refresh the UI
+            await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/scenes`] });
+            await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/calendar`] });
+            await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/gags`] });
+            
+            toast({
+              title: "Schedule Imported Successfully",
+              description: `Created ${processed.scenesCreated || 0} scenes from ${file.name}`,
+            });
+          } else {
+            throw new Error('Processing failed');
+          }
+        } catch (processError) {
+          console.error('Processing error:', processError);
+          toast({
+            title: "File Uploaded",
+            description: `File uploaded but processing failed. Data: ${result.parsedData?.data?.length || 0} rows`,
+            variant: "destructive"
+          });
+        }
+      } else {
+        toast({
+          title: "File Uploaded",
+          description: `${file.name} uploaded but no data was extracted`,
+          variant: "destructive"
+        });
+      }
 
       // Reset form
       setFile(null);
