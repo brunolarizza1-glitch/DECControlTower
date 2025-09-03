@@ -7,43 +7,8 @@ import { z } from "zod";
 import { authenticateUser, authorizeProject } from "./auth";
 import { authenticateUserWithSupabase, setupSupabaseAuthRoutes } from "./supabaseAuth";
 import { checkHealth } from './health';
-import multer from "multer";
-import path from "path";
-import fs from "fs/promises";
-import { parseScriptFile } from "./scriptParser";
-import { parseScheduleFile } from "./csvParser";
-import { DocumentProcessor } from "./documentProcessor";
-
-// Configure multer for file uploads
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: async (req, file, cb) => {
-      const uploadDir = path.join(process.cwd(), 'uploads');
-      try {
-        await fs.mkdir(uploadDir, { recursive: true });
-      } catch (err) {
-        // Directory might already exist
-      }
-      cb(null, uploadDir);
-    },
-    filename: (req, file, cb) => {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-      cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-    },
-  }),
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = ['.fdx', '.fountain', '.pdf', '.csv', '.xlsx', '.xls', '.doc', '.docx', '.txt'];
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (allowedTypes.includes(ext)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only FDX, Fountain, PDF, CSV, Excel, DOC, DOCX, and TXT files are allowed'));
-    }
-  },
-  limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
-  }
-});
+import { pdfUpload } from "./pdfUpload";
+import { parseSchedulePDF } from "./aiParser";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup Supabase authentication routes
@@ -340,52 +305,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true });
   });
 
-  // Script upload and parsing
-  app.post("/api/projects/:projectId/scripts/upload", upload.single('script'), async (req, res) => {
+  // AI-powered PDF schedule parsing
+  app.post("/api/projects/:projectId/schedule/ai-parse", pdfUpload.single('pdf'), async (req, res) => {
     try {
       if (!req.file) {
-        return res.status(400).json({ error: "No file uploaded" });
+        return res.status(400).json({ error: "No PDF file uploaded" });
       }
       
       const { projectId } = req.params;
-      const { version } = req.body;
       
-      if (!version) {
-        return res.status(400).json({ error: "Version is required" });
-      }
+      // Parse the PDF using AI
+      const scenes = await parseSchedulePDF(req.file.buffer);
       
-      // Create script version
-      const scriptVersionData = {
-        projectId,
-        version,
-        filename: req.file.originalname,
-        fileType: path.extname(req.file.originalname).toLowerCase().slice(1),
-        filePath: req.file.path,
-        parsedScenes: null,
-      };
-      
-      const scriptVersion = await storage.createScriptVersion(scriptVersionData);
-      
-      // Parse the script file
-      const parsedScenes = await parseScriptFile(req.file.path, req.file.originalname);
-      
-      // Store parsed scenes
+      // Create scenes directly in the database
       const createdScenes = [];
-      for (const scene of parsedScenes) {
-        const parsedScene = await storage.createParsedScene({
-          ...scene,
-          scriptVersionId: scriptVersion.id,
-        });
-        createdScenes.push(parsedScene);
+      let scenesCreated = 0;
+      const errors: string[] = [];
+      
+      for (const sceneData of scenes) {
+        try {
+          const scene = await storage.createScene({
+            projectId,
+            number: sceneData.number,
+            location: sceneData.location || '',
+            unit: sceneData.unit || 'Main',
+            shootDate: sceneData.shootDate ? new Date(sceneData.shootDate) : null,
+            pages: sceneData.pages || null,
+            notes: sceneData.notes || `Imported from ${req.file.originalname}`,
+            readiness: 'red'
+          });
+          createdScenes.push(scene);
+          scenesCreated++;
+        } catch (error) {
+          console.error('Error creating scene:', error);
+          errors.push(`Failed to create scene ${sceneData.number}`);
+        }
       }
       
       res.json({
-        scriptVersion,
-        parsedScenes: createdScenes,
+        success: true,
+        scenesCreated,
+        scenes: createdScenes,
+        errors
       });
     } catch (error) {
-      console.error('Script upload error:', error);
-      res.status(500).json({ error: 'Failed to upload and parse script' });
+      console.error('AI parsing error:', error);
+      res.status(500).json({ error: 'Failed to parse PDF: ' + (error instanceof Error ? error.message : 'Unknown error') });
     }
   });
   
@@ -452,147 +417,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(calendarData);
   });
 
-  // Schedule import endpoints
-  app.post("/api/projects/:projectId/schedule/upload", upload.single('schedule'), async (req, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ error: "No file uploaded" });
-      }
-      
-      const { projectId } = req.params;
-      
-      // Parse the schedule file
-      const parsedData = await parseScheduleFile(req.file.path, req.file.originalname);
-      
-      // Return parsed data for field mapping
-      res.json({
-        parsedData: {
-          headers: parsedData.headers,
-          data: parsedData.data,
-          preview: parsedData.data.slice(0, 5)
-        }
-      });
-    } catch (error) {
-      console.error('Schedule upload error:', error);
-      res.status(500).json({ error: 'Failed to upload and parse schedule' });
-    } finally {
-      // Clean up uploaded file
-      if (req.file) {
-        try {
-          await fs.unlink(req.file.path);
-        } catch (cleanupError) {
-          console.error('Error cleaning up file:', cleanupError);
-        }
-      }
-    }
-  });
+  // (Old schedule upload endpoints removed - replaced by AI parsing)
 
-  // Process and save schedule data
-  app.post("/api/projects/:projectId/schedule/process", async (req, res) => {
-    try {
-      const { projectId } = req.params;
-      const { parsedData, fieldMappings, sourceType } = req.body;
-
-      if (!parsedData || !parsedData.data) {
-        return res.status(400).json({ error: 'No parsed data provided' });
-      }
-
-      let scenesCreated = 0;
-      const errors: string[] = [];
-
-      // Process each row from the parsed data
-      for (const [index, row] of parsedData.data.entries()) {
-        try {
-          // Map the fields using the provided field mappings
-          const mappedData: any = {};
-          
-          Object.entries(fieldMappings as Record<string, string>).forEach(([csvColumn, targetField]) => {
-            if (row[csvColumn] !== undefined && row[csvColumn] !== null && row[csvColumn] !== '') {
-              mappedData[targetField] = row[csvColumn];
-            }
-          });
-
-          // Only create scene if we have essential data
-          if (mappedData.scene_number || mappedData.shoot_date || mappedData.location) {
-            // Generate a scene ID if not provided
-            const sceneId = `scene-${Date.now()}-${index}`;
-            
-            const sceneData = {
-              id: sceneId,
-              number: mappedData.scene_number || `Scene ${index + 1}`,
-              projectId: projectId,
-              location: mappedData.location || '',
-              shootDate: mappedData.shoot_date ? new Date(mappedData.shoot_date) : null,
-              unit: mappedData.unit || 'Main',
-              pages: '1',
-              readiness: 'red' as const,
-              notes: '',
-              timeOfDay: 'Day',
-              isOmitted: false,
-              createdAt: new Date(),
-              updatedAt: new Date()
-            };
-
-            await storage.createScene(sceneData);
-            scenesCreated++;
-          }
-        } catch (rowError) {
-          console.error(`Error processing row ${index}:`, rowError);
-          errors.push(`Row ${index + 1}: ${rowError instanceof Error ? rowError.message : 'Processing failed'}`);
-        }
-      }
-
-      res.json({
-        success: true,
-        scenesCreated,
-        totalRows: parsedData.data.length,
-        errors: errors.length > 0 ? errors : undefined
-      });
-
-    } catch (error) {
-      console.error('Schedule process error:', error);
-      res.status(500).json({ 
-        error: 'Failed to process schedule data',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
-    }
-  });
-
-  // Enhanced document extraction endpoint
-  app.post("/api/documents/extract", upload.single('file'), async (req, res) => {
-    try {
-      if (!req.file) {
-        return res.status(400).json({ error: "No file uploaded" });
-      }
-
-      const documentProcessor = new DocumentProcessor();
-      const fileBuffer = await fs.readFile(req.file.path);
-      
-      // Process the document
-      const extractedContent = await documentProcessor.processDocument(
-        fileBuffer, 
-        req.file.mimetype, 
-        req.file.originalname
-      );
-
-      res.json(extractedContent);
-    } catch (error) {
-      console.error('Document extraction error:', error);
-      res.status(500).json({ 
-        error: 'Failed to extract content from document',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
-    } finally {
-      // Clean up uploaded file
-      if (req.file) {
-        try {
-          await fs.unlink(req.file.path);
-        } catch (cleanupError) {
-          console.error('Error cleaning up file:', cleanupError);
-        }
-      }
-    }
-  });
+  // (Old document extraction endpoint removed - replaced by AI parsing)
 
   app.get("/api/projects/:projectId/field-mappings", async (req, res) => {
     try {

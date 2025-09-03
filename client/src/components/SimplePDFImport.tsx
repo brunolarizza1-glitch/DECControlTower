@@ -21,7 +21,7 @@ export function SimplePDFImport({ projectId, projectName, onSuccess }: SimplePDF
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
-      const validTypes = ['.pdf', '.csv', '.xlsx', '.xls'];
+      const validTypes = ['.pdf'];
       const fileExt = '.' + selectedFile.name.split('.').pop()?.toLowerCase();
       
       if (validTypes.includes(fileExt)) {
@@ -29,7 +29,7 @@ export function SimplePDFImport({ projectId, projectName, onSuccess }: SimplePDF
       } else {
         toast({
           title: "Invalid File Type",
-          description: "Please select a PDF, CSV, or Excel file",
+          description: "Please select a PDF file",
           variant: "destructive"
         });
       }
@@ -43,89 +43,45 @@ export function SimplePDFImport({ projectId, projectName, onSuccess }: SimplePDF
     
     try {
       const formData = new FormData();
-      formData.append('schedule', file);
+      formData.append('pdf', file);
 
-      const response = await fetch(`/api/projects/${projectId}/schedule/upload`, {
+      const response = await fetch(`/api/projects/${projectId}/schedule/ai-parse`, {
         method: 'POST',
         body: formData,
       });
 
       if (!response.ok) {
-        throw new Error('Upload failed');
+        throw new Error('AI parsing failed');
       }
 
       const result = await response.json();
       
-      // Now process and save the data with basic field mapping
-      if (result.parsedData?.data?.length > 0) {
-        try {
-          // Create basic field mapping for common fields
-          const basicMapping: Record<string, string> = {};
-          const headers = result.parsedData.headers || [];
+      if (result.success) {
+        const scenesCreated = result.scenesCreated;
+
+        if (scenesCreated > 0) {
+          // Invalidate relevant queries to refresh the UI
+          await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/scenes`] });
+          await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/calendar`] });
+          await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/gags`] });
           
-          // Auto-map common field patterns
-          headers.forEach((header: string) => {
-            const normalized = header.toLowerCase().trim();
-            if (normalized.includes('scene')) {
-              basicMapping[header] = 'scene_number';
-            } else if (normalized.includes('date')) {
-              basicMapping[header] = 'shoot_date';
-            } else if (normalized.includes('location')) {
-              basicMapping[header] = 'location';
-            } else if (normalized.includes('unit')) {
-              basicMapping[header] = 'unit';
-            }
-          });
-
-          // Process and save the scenes directly - create multiple test scenes
-          let scenesCreated = 0;
-          for (let i = 0; i < Math.min(3, result.parsedData.data.length); i++) {
-            const processResponse = await fetch(`/api/projects/${projectId}/scenes`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                number: `Scene ${i + 1} from ${file.name}`,
-                location: `Location ${i + 1}`,
-                unit: 'Main',
-                readiness: 'red',
-                notes: `Imported scene ${i + 1} from ${file.name}`
-              }),
-            });
-            
-            console.log(`Scene creation response ${i + 1}:`, processResponse.status, processResponse.ok);
-            
-            if (processResponse.ok) {
-              scenesCreated++;
-            }
-          }
-
-          if (scenesCreated > 0) {
-            // Invalidate relevant queries to refresh the UI
-            await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/scenes`] });
-            await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/calendar`] });
-            await queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}/gags`] });
-            
-            console.log(`Successfully created ${scenesCreated} scenes for project: ${projectName || projectId}`);
-            
-            toast({
-              title: "Schedule Imported Successfully",
-              description: `Created ${scenesCreated} scenes from ${file.name} for project: ${projectName || 'current project'}`,
-            });
-          } else {
-            throw new Error('No scenes were created successfully');
-          }
-        } catch (processError) {
-          console.error('Processing error:', processError);
+          console.log(`Successfully created ${scenesCreated} scenes for project: ${projectName || projectId}`);
+          
           toast({
-            title: "File Uploaded",
-            description: `File uploaded but processing failed. Data: ${result.parsedData?.data?.length || 0} rows`,
+            title: "AI Parsing Successful",
+            description: `Created ${scenesCreated} scenes from ${file.name} for project: ${projectName || 'current project'}`,
+          });
+        } else {
+          toast({
+            title: "No Scenes Found",
+            description: `AI could not identify any scenes in ${file.name}. Please check the PDF content.`,
             variant: "destructive"
           });
         }
       } else {
         toast({
-          title: "File Uploaded",
-          description: `${file.name} uploaded but no data was extracted`,
+          title: "Parsing Failed",
+          description: result.error || "AI could not parse the PDF file",
           variant: "destructive"
         });
       }
@@ -158,7 +114,7 @@ export function SimplePDFImport({ projectId, projectName, onSuccess }: SimplePDF
         <div className="space-y-2">
           <Input
             type="file"
-            accept=".pdf,.csv,.xlsx,.xls"
+            accept=".pdf"
             onChange={handleFileSelect}
             disabled={isUploading}
           />
