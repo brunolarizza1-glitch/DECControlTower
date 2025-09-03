@@ -12,7 +12,7 @@ import { ProjectForm } from "./forms/ProjectForm";
 import { UploadScriptWizard } from "./UploadScriptWizard";
 import { ImportScheduleWizard } from "./ImportScheduleWizard";
 import { useState } from "react";
-import decLogo from "@assets/dcb77b79-c4be-45d5-aa22-f5076c3844ce_removalai_preview_1756911070240.png";
+import decLogo from "@assets/dcb77b79-c4be-45d5-aa22-f5076c3844ce_removalai_preview_1756911303834.png";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -46,11 +46,11 @@ export function Layout({ children }: LayoutProps) {
           <div className="flex flex-col h-full">
             {/* Logo Section */}
             <div className="p-6 border-b border-card-border">
-              <div className="flex items-center mb-3">
+              <div className="flex items-center mb-4">
                 <img 
                   src={decLogo} 
                   alt="Dynamic Effects Collective" 
-                  className="h-16 w-auto object-contain"
+                  className="h-20 w-auto object-contain"
                 />
               </div>
               <h1 className="title text-lg">Control Tower</h1>
