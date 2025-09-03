@@ -44,7 +44,10 @@ export default function Scenes() {
   const queryClient = useQueryClient();
   
   const createGagMutation = useMutation({
-    mutationFn: (gagData: any) => apiRequest('/api/projects/project-1/gags', 'POST', gagData),
+    mutationFn: (gagData: any) => apiRequest('/api/projects/project-1/gags', {
+      method: 'POST',
+      body: JSON.stringify(gagData)
+    }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects/project-1/gags'] });
     }

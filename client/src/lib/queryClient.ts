@@ -8,7 +8,7 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
-const getAuthHeaders = async () => {
+const getAuthHeaders = async (): Promise<Record<string, string>> => {
   const { data: { session } } = await supabase.auth.getSession();
   if (session?.access_token) {
     return {
@@ -19,19 +19,21 @@ const getAuthHeaders = async () => {
 };
 
 export async function apiRequest(
-  method: string,
   url: string,
-  data?: unknown | undefined,
+  options?: {
+    method?: string;
+    body?: string;
+  }
 ): Promise<Response> {
   const authHeaders = await getAuthHeaders();
   
   const res = await fetch(url, {
-    method,
+    method: options?.method || "GET",
     headers: { 
-      ...(data ? { "Content-Type": "application/json" } : {}),
+      ...(options?.body ? { "Content-Type": "application/json" } : {}),
       ...authHeaders,
     },
-    body: data ? JSON.stringify(data) : undefined,
+    body: options?.body,
     credentials: "include",
   });
 

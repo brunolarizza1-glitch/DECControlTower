@@ -51,7 +51,7 @@ export default function Diffs() {
   const { data: projects } = useQuery({
     queryKey: ["/api/projects"],
   });
-  const currentProject = projects?.[0];
+  const currentProject = Array.isArray(projects) ? projects[0] : null;
 
   const { data: importVersions, isLoading } = useQuery({
     queryKey: [`/api/projects/${currentProject?.id}/import-versions`],
@@ -135,8 +135,8 @@ export default function Diffs() {
     }
   ];
 
-  const versions = importVersions || mockVersions;
-  const changes = scheduleChanges || mockChanges;
+  const versions = Array.isArray(importVersions) ? importVersions : mockVersions;
+  const changes = Array.isArray(scheduleChanges) ? scheduleChanges : mockChanges;
 
   // Mutation for acknowledging changes
   const acknowledgeMutation = useMutation({
