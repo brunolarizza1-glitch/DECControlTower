@@ -1,0 +1,102 @@
+App name: DEC Control Tower
+Purpose (one-liner): “A scene-centric SPFX planner for a 4-person team—one place to see the schedule, gags, readiness, and changes.”
+
+Users & Roles
+	•	Coordinator (Admin): imports schedules/scripts, creates scenes/gags, publishes changes.
+	•	Shop Key, Rigging Key, On-Set Key: execute tasks, update gates, add notes/media, acknowledge changes.
+
+Navigation & Layout
+	•	Left nav (desktop): Calendar • Scenes • Gags • My Day • Diffs
+	•	Bottom tabs (mobile): My Day • Calendar • Scenes • Gags • Diffs
+	•	Top bar: Project selector, role badge, “Upload Script,” “Import Schedule,” and a global search.
+
+Visual System
+	•	Minimal, production-ready UI.
+	•	Status chips: Red (Blocked, reason required) • Amber (In Progress) • Green (Ready) • Grey (Not started/Struck).
+	•	Color lanes on calendar: Prep / Test / Shoot.
+	•	Prominent traffic-light indicators at scene/gag level.
+	•	Pinned Notes appear above chat threads.
+
+Core Objects (UX fields only—no backend talk)
+	•	Project: title, timezone.
+	•	Scene: number, shoot date, unit, location, pages, notes, readiness light, linked gags[], script excerpt, confidence chip.
+	•	Gag: title, category (blood, debris, fire, atmo, water, rigging/mech, pyro), risk (L/M/H), owner lane (Shop/Rigging/On-Set), status chip, test date, pack list (text), decision log[], attachments[], thread[], media[].
+	•	Task (child of gag): title, lane, due date, status, blocker reason (required if Red).
+	•	Checklist Gates (gag): Materials in hand • Build done • Test passed (clip) • Safety done • Packed & staged.
+	•	ImportVersion: source (Schedule/Script), timestamp, notes, changes summary.
+	•	ScriptReference: scene id, highlighted text, link back to gag/decision.
+
+Key Screens (with must-have components)
+	1.	Calendar
+	•	Week/Month toggle, lanes (Prep/Test/Shoot), filters (Role, Unit, Status, Only Reds).
+	•	Click a day → modal list of that day’s scenes + gag cards with status chips.
+	2.	Scenes (table)
+	•	Columns: Date • Scene # • Unit • Location • Readiness • Gags (#).
+	•	Row click → Scene Detail.
+	3.	Scene Detail
+	•	Header with scene meta + big readiness light.
+	•	Script Excerpt pane with “View full scene” toggle.
+	•	Gags list (cards with owner lane, status, test date, attachment badge).
+	•	Actions: Add Gag from Template, Add Note, Propose gags from scene (AI).
+	4.	Gag Detail (workhorse)
+	•	Header: title, category, risk, owner lane, status chip, next milestone.
+	•	Checklist Gates (5 toggles).
+	•	Tasks list (quick complete; Red requires blocker reason).
+	•	Thread (chat with @mentions) + Pin note action; Decision Log (immutable bullets).
+	•	Media grid (photos/videos show timestamp & uploader; quick caption).
+	•	Pack list (free text).
+	•	AI actions: Build prep plan, Draft safety brief, Summarize thread & pin decisions.
+	5.	My Day (mobile-first)
+	•	Sections: Due Today and Next 48h.
+	•	Each card: scene #, gag title, next task, status, quick actions: Complete, Report Blocker, Add Photo, View Scene Context.
+	6.	Diffs
+	•	Version list (v1, v2…).
+	•	Change chips: Moved / Added / Cut, role filters, Publish Changes, Acknowledge toggles.
+
+Workflow Requirements
+	•	Upload Script (FDX/Fountain/PDF):
+Wizard: (1) Upload → (2) Preview parsed scenes with confidence chips → (3) Match to existing Scenes (supports 27/27A). Save as Script v1/v2… and attach excerpts to scenes. Low confidence PDFs become view-only with manual excerpt attach.
+	•	Import Schedule (CSV/XLS):
+Field mapper remembers per-project. Saving creates an ImportVersion and opens Diffs showing scene/gag deltas.
+	•	Create Gags:
+From Scene Detail → Add from Template (Blood Spray, Breakaway Glass, Steam Pipe, Dust Hit, Wet-down, Fire Bar, Pyro Hit). Templates seed default tasks and gates. Owner lane required.
+	•	Readiness:
+A gag goes Green only when all five gates are checked. Red always asks for a blocking reason.
+	•	Threads & Media:
+Every gag has one thread; Pinned Notes/Decision Log live above it. Media uploads are auto-stamped with scene/gag/time and appear in the gag’s gallery.
+	•	Acknowledgements:
+After Publish Changes, each Key sees a role-filtered digest and can mark Acknowledged.
+
+AI (Human-in-the-Loop Only)
+	•	Propose gags from scene: suggest concise gags with category, owner lane, risk, lead-time; cite source lines.
+	•	Build prep plan: generate Build→Fit→Test→Pack→Transport tasks with date suggestions (back-planned from shoot day) + minimal materials list + safety checklist draft.
+	•	Draft safety brief: one-pager using a template (hazards, venting, PPE, permits, reset).
+	•	Summarize thread & pin decisions: 3 bullets, extract decisions; flag contradictions.
+	•	Explain changes for my role: translate Diffs into 3 actionable impacts for Shop/Rigging/On-Set.
+	•	All AI outputs are drafts requiring explicit Review → Publish. Show confidence labels and link to sources.
+
+Permissions
+	•	Coordinator: full control; edit schedules/scripts; publish changes.
+	•	Keys: update tasks, gates, notes, media, acknowledge changes.
+	•	Only Coordinator can change shoot dates or delete gags/scenes.
+
+States & Guardrails
+	•	No silent overwrites—imports always land in Diffs first.
+	•	Empty states with helpful CTAs (e.g., “No script uploaded yet—add one to unlock scene context”).
+	•	Error states with plain language and recovery actions.
+	•	Offline cache for My Day (today + tomorrow); queue updates.
+	•	Export/Backup: CSV of gags/tasks + attachments list.
+
+Accessibility & Mobile
+	•	Large tap targets, 16px+ text, high-contrast status chips.
+	•	All critical actions reachable within two taps on mobile.
+	•	Keyboard navigation for desktop (arrow/enter/space).
+
+MVP Definition of Done (what to demo)
+	1.	Import a schedule → Diffs page shows Moved/Added/Cut → Publish Changes.
+	2.	Upload script → scene excerpts visible; match a 27→27A case.
+	3.	Create a gag from a template → see tasks & gates → mark Ready.
+	4.	Add thread messages, pin a decision, upload a test video with timestamp.
+	5.	Calendar filters to Only Reds; clicking a day shows its scenes/gags.
+	6.	My Day on mobile: complete a task, add a photo, view scene context.
+	7.	AI: run “Propose gags from scene” and “Build prep plan”—approve to publish.
