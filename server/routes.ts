@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import passport from 'passport';
 import { storage } from "./storage";
 import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema } from "@shared/schema";
 import { z } from "zod";
@@ -44,6 +45,32 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Google Auth routes
+  app.get('/auth/google',
+    passport.authenticate('google', { scope: ['profile', 'email'] })
+  );
+
+  app.get('/auth/google/callback',
+    passport.authenticate('google', { failureRedirect: '/' }),
+    (req, res) => {
+      res.redirect('/');
+    }
+  );
+
+  app.get('/auth/logout', (req, res) => {
+    req.logout(() => {
+      res.redirect('/');
+    });
+  });
+
+  app.get('/api/auth/user', (req, res) => {
+    if (req.isAuthenticated()) {
+      res.json(req.user);
+    } else {
+      res.status(401).json({ error: 'Not authenticated' });
+    }
+  });
+
   // Health check endpoint
   app.get('/api/health', async (req, res) => {
     const health = await checkHealth();
