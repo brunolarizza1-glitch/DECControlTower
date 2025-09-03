@@ -35,9 +35,14 @@ export function ProjectForm({ open, onOpenChange }: ProjectFormProps) {
 
   const createProjectMutation = useMutation({
     mutationFn: async (data: ProjectFormData) => {
+      // Add default timezone since it's required by the schema but not collected in the form
+      const projectData = {
+        ...data,
+        timezone: "America/Los_Angeles" // Default timezone - user can change in settings
+      };
       return await apiRequest("/api/projects", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify(projectData),
       });
     },
     onSuccess: (data: any) => {

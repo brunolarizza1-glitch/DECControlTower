@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import passport from 'passport';
 import { storage } from "./storage";
-import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema } from "@shared/schema";
+import { insertSceneSchema, insertGagSchema, insertTaskSchema, insertThreadSchema, insertScriptVersionSchema, insertParsedSceneSchema, insertProjectSchema } from "@shared/schema";
 import { z } from "zod";
 import { authenticateUser, authorizeProject } from "./auth";
 import { authenticateUserWithSupabase, setupSupabaseAuthRoutes } from "./supabaseAuth";
@@ -108,6 +108,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/projects", async (req, res) => {
     const projects = await storage.getProjects();
     res.json(projects);
+  });
+
+  app.post("/api/projects", async (req, res) => {
+    try {
+      const projectData = insertProjectSchema.parse(req.body);
+      const project = await storage.createProject(projectData);
+      res.status(201).json(project);
+    } catch (error) {
+      console.error("Error creating project:", error);
+      res.status(400).json({ error: "Invalid project data" });
+    }
   });
 
   app.get("/api/projects/:id", authenticateUser, authorizeProject, async (req, res) => {
