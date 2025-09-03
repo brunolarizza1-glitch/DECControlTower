@@ -77,20 +77,44 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
   const [threadMessage, setThreadMessage] = useState('');
   const [decisionText, setDecisionText] = useState('');
   const [showDecisionForm, setShowDecisionForm] = useState(false);
-  const [decisions, setDecisions] = useState([
+  const [pinnedNotes, setPinnedNotes] = useState([
     {
       id: '1',
       text: 'Approved blood capsule quantity: 12 units for Scene 27A',
       author: 'John Doe (Coordinator)',
       timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      isPinned: true
+      originalThreadId: 'thread-1'
     },
     {
       id: '2', 
       text: 'Safety protocol: All crew within 15ft must wear eye protection',
       author: 'Mike Johnson (Shop Key)',
       timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000),
+      originalThreadId: 'thread-2'
+    }
+  ]);
+  
+  const [threadMessages] = useState([
+    {
+      id: 'thread-1',
+      message: 'Blood capsules arrived. Ready for tomorrow\'s test.',
+      author: '@johndoe',
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
       isPinned: true
+    },
+    {
+      id: 'thread-2',
+      message: '@mikejohnson can you confirm the squib placement?',
+      author: '@janesmith',
+      timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000),
+      isPinned: true
+    },
+    {
+      id: 'thread-3',
+      message: 'Costume department needs advance notice for blood hit prep',
+      author: '@sarahlee',
+      timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000),
+      isPinned: false
     }
   ]);
   const [packList, setPackList] = useState('');
@@ -135,18 +159,28 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
     setThreadMessage('');
   };
   
-  const addDecision = () => {
-    if (!decisionText.trim()) return;
-    const newDecision = {
-      id: Date.now().toString(),
-      text: decisionText,
-      author: 'John Doe (Coordinator)', // Would come from current user
-      timestamp: new Date(),
-      isPinned: true
-    };
-    setDecisions([newDecision, ...decisions]);
-    setDecisionText('');
-    setShowDecisionForm(false);
+  const togglePinMessage = (messageId: string) => {
+    const message = threadMessages.find(m => m.id === messageId);
+    if (!message || pinnedNotes.length >= 3) return;
+    
+    if (!message.isPinned) {
+      // Pin the message
+      const newPinnedNote = {
+        id: Date.now().toString(),
+        text: message.message,
+        author: message.author,
+        timestamp: message.timestamp,
+        originalThreadId: messageId
+      };
+      setPinnedNotes([newPinnedNote, ...pinnedNotes].slice(0, 3));
+    } else {
+      // Unpin the message
+      setPinnedNotes(pinnedNotes.filter(note => note.originalThreadId !== messageId));
+    }
+  };
+  
+  const removePinnedNote = (noteId: string) => {
+    setPinnedNotes(pinnedNotes.filter(note => note.id !== noteId));
   };
 
   if (!gag) return null;
@@ -315,123 +349,112 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
           {/* Subtle divider */}
           <div className="border-t border-muted/30" />
           
-          {/* Zone 5: Thread & Pinned */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div>
-              <h3 className="text-lg font-semibold flex items-center mb-6">
-                <MessageSquare className="w-5 h-5 mr-2" />
-                Thread
+          {/* Zone 5: Pinned Notes */}
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold flex items-center">
+                <Pin className="w-5 h-5 mr-2" />
+                Pinned Notes
               </h3>
-              
-              <div className="space-y-4">
-                {/* Sample thread messages */}
-                <div className="space-y-3 max-h-48 overflow-y-auto">
-                  <div className="p-3 bg-muted/20 rounded-lg">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-medium">@johndoe</span>
-                      <span className="text-xs text-muted-foreground">2h ago</span>
-                    </div>
-                    <p className="text-sm">Blood capsules arrived. Ready for tomorrow's test.</p>
-                  </div>
-                  <div className="p-3 bg-muted/20 rounded-lg">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-medium">@janesmith</span>
-                      <span className="text-xs text-muted-foreground">4h ago</span>
-                    </div>
-                    <p className="text-sm">@mikejohnson can you confirm the squib placement?</p>
-                  </div>
-                </div>
-                
-                {/* Add message */}
-                <div className="flex space-x-2 pt-2 border-t">
-                  <Input
-                    placeholder="Type @ to mention someone..."
-                    value={threadMessage}
-                    onChange={(e) => setThreadMessage(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && addThreadMessage()}
-                    data-testid="input-thread-message"
-                  />
-                  <Button onClick={addThreadMessage} size="sm" data-testid="button-send-message">
-                    Send
-                  </Button>
-                </div>
-              </div>
+              <Badge variant="secondary" className="px-3 py-1">
+                {pinnedNotes.length}/3 pinned
+              </Badge>
             </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold flex items-center">
-                  <Pin className="w-5 h-5 mr-2" />
-                  Pinned & Decisions
-                </h3>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => setShowDecisionForm(!showDecisionForm)}
-                  data-testid="button-add-decision"
+            
+            <div className="space-y-3">
+              {pinnedNotes.map((note) => (
+                <div 
+                  key={note.id} 
+                  className="p-4 bg-primary/5 border-l-4 border-l-primary rounded-lg"
+                  data-testid={`pinned-note-${note.id}`}
                 >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add
-                </Button>
-              </div>
-              
-              <div className="space-y-3">
-                {showDecisionForm && (
-                  <div className="p-4 bg-muted/20 rounded-lg border-2 border-dashed">
-                    <Textarea 
-                      placeholder="Record an important decision or ruling about this gag..."
-                      value={decisionText}
-                      onChange={(e) => setDecisionText(e.target.value)}
-                      className="min-h-[80px] mb-3"
-                      data-testid="textarea-decision"
-                    />
-                    <div className="flex justify-end space-x-2">
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={() => {setShowDecisionForm(false); setDecisionText('');}}
+                  <div className="flex items-start justify-between mb-2">
+                    <div className="flex items-center space-x-2">
+                      <Pin className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-medium">{note.author}</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="flex items-center text-xs text-muted-foreground">
+                        <Clock className="w-3 h-3 mr-1" />
+                        {format(note.timestamp, 'MMM d, h:mm a')}
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removePinnedNote(note.id)}
+                        className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                        data-testid={`button-unpin-note-${note.id}`}
                       >
-                        Cancel
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        onClick={addDecision}
-                        disabled={!decisionText.trim()}
-                        data-testid="button-save-decision"
-                      >
-                        Save
+                        <X className="w-3 h-3" />
                       </Button>
                     </div>
                   </div>
-                )}
-                
-                <div className="space-y-3 max-h-48 overflow-y-auto">
-                  {decisions.map((decision) => (
-                    <div 
-                      key={decision.id} 
-                      className="p-3 bg-primary/5 border-l-4 border-l-primary rounded-lg"
-                      data-testid={`decision-${decision.id}`}
-                    >
-                      <div className="flex items-start justify-between mb-2">
-                        <div className="flex items-center space-x-2">
-                          <Pin className="w-4 h-4 text-primary" />
-                          <span className="text-sm font-medium">{decision.author}</span>
-                        </div>
-                        <div className="flex items-center text-xs text-muted-foreground">
-                          <Clock className="w-3 h-3 mr-1" />
-                          {format(decision.timestamp, 'MMM d, h:mm a')}
-                        </div>
-                      </div>
-                      <p className="text-sm leading-relaxed">{decision.text}</p>
-                    </div>
-                  ))}
-                  {decisions.length === 0 && (
-                    <div className="text-center text-muted-foreground py-6">
-                      <Pin className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm">No pinned items yet</p>
-                    </div>
-                  )}
+                  <p className="text-sm leading-relaxed">{note.text}</p>
                 </div>
+              ))}
+              {pinnedNotes.length === 0 && (
+                <div className="text-center text-muted-foreground py-8 bg-muted/10 rounded-lg">
+                  <Pin className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No pinned notes yet</p>
+                  <p className="text-xs">Pin important messages from the thread below</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Subtle divider */}
+          <div className="border-t border-muted/30" />
+          
+          {/* Zone 6: Thread */}
+          <div>
+            <h3 className="text-lg font-semibold flex items-center mb-6">
+              <MessageSquare className="w-5 h-5 mr-2" />
+              Thread
+            </h3>
+            
+            <div className="space-y-4">
+              {/* Thread messages */}
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {threadMessages.map((message) => (
+                  <div key={message.id} className="p-3 bg-muted/20 rounded-lg group">
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center space-x-2">
+                        {message.isPinned && <Pin className="w-3 h-3 text-primary" />}
+                        <span className="text-sm font-medium">{message.author}</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-xs text-muted-foreground">
+                          {format(message.timestamp, 'h:mm a')}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => togglePinMessage(message.id)}
+                          className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                          disabled={!message.isPinned && pinnedNotes.length >= 3}
+                          data-testid={`button-pin-message-${message.id}`}
+                        >
+                          <Pin className={`w-3 h-3 ${message.isPinned ? 'text-primary' : 'text-muted-foreground'}`} />
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="text-sm">{message.message}</p>
+                  </div>
+                ))}
+              </div>
+              
+              {/* Add message */}
+              <div className="flex space-x-2 pt-4 border-t border-muted/30">
+                <Input
+                  placeholder="Type @ to mention someone..."
+                  value={threadMessage}
+                  onChange={(e) => setThreadMessage(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && addThreadMessage()}
+                  data-testid="input-thread-message"
+                />
+                <Button onClick={addThreadMessage} size="sm" data-testid="button-send-message">
+                  Send
+                </Button>
               </div>
             </div>
           </div>
@@ -439,7 +462,10 @@ export function GagDetail({ gag, open, onOpenChange }: GagDetailProps) {
           {/* Subtle divider */}
           <div className="border-t border-muted/30" />
 
-          {/* Zone 6: Media Grid */}
+          {/* Subtle divider */}
+          <div className="border-t border-muted/30" />
+
+          {/* Zone 7: Media Grid */}
           <div>
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-semibold flex items-center">
