@@ -3,61 +3,106 @@
 @tailwind utilities;
 
 :root {
-  --background: hsl(210, 40%, 96%);
-  --foreground: hsl(224, 71%, 4%);
-  --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(224, 71%, 4%);
-  --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(224, 71%, 4%);
-  --primary: hsl(221, 83%, 53%);
-  --primary-foreground: hsl(210, 40%, 98%);
-  --secondary: hsl(210, 40%, 90%);
-  --secondary-foreground: hsl(224, 71%, 4%);
-  --muted: hsl(210, 40%, 96%);
-  --muted-foreground: hsl(215, 13%, 65%);
-  --accent: hsl(210, 40%, 90%);
-  --accent-foreground: hsl(224, 71%, 4%);
-  --destructive: hsl(0, 84%, 60%);
-  --destructive-foreground: hsl(210, 40%, 98%);
-  --border: hsl(214, 32%, 91%);
-  --input: hsl(214, 32%, 91%);
-  --ring: hsl(221, 83%, 53%);
-  --success: hsl(142, 76%, 36%);
-  --warning: hsl(43, 96%, 56%);
-  --prep: hsl(271, 91%, 65%);
-  --test: hsl(142, 76%, 36%);
-  --shoot: hsl(25, 95%, 53%);
-  --radius: 8px;
+  /* DEC Control Tower - Metallic Chrome Theme */
+  /* Primary Background Colors */
+  --background: #0a0a0a;
+  --background-secondary: #1a1a1a;
+  --background-tertiary: #2a2a2a;
+  
+  /* Metallic Text Colors */
+  --foreground: #ffffff;
+  --foreground-muted: rgba(255, 255, 255, 0.8);
+  --foreground-subtle: rgba(255, 255, 255, 0.6);
+  
+  /* Card and Surface Colors */
+  --card: rgba(40, 40, 40, 0.8);
+  --card-foreground: #ffffff;
+  --card-border: rgba(255, 255, 255, 0.1);
+  
+  /* Popover Colors */
+  --popover: rgba(30, 30, 30, 0.95);
+  --popover-foreground: #ffffff;
+  
+  /* Interactive Elements */
+  --primary: linear-gradient(135deg, #404040, #606060);
+  --primary-foreground: #ffffff;
+  --primary-hover: linear-gradient(135deg, #505050, #707070);
+  
+  --secondary: rgba(60, 60, 60, 0.6);
+  --secondary-foreground: #ffffff;
+  
+  --accent: rgba(80, 80, 80, 0.4);
+  --accent-foreground: #ffffff;
+  
+  /* Form Elements */
+  --input: rgba(50, 50, 50, 0.8);
+  --input-border: rgba(255, 255, 255, 0.15);
+  --border: rgba(255, 255, 255, 0.1);
+  
+  /* Status Colors */
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  
+  /* Production Phase Colors */
+  --prep: #a855f7;
+  --test: #22c55e;
+  --shoot: #f97316;
+  
+  /* Muted Elements */
+  --muted: rgba(100, 100, 100, 0.3);
+  --muted-foreground: rgba(255, 255, 255, 0.5);
+  
+  /* Effects and Shadows */
+  --shadow-glow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  --shadow-subtle: 0 2px 10px rgba(0, 0, 0, 0.2);
+  --glass-blur: blur(10px);
+  
+  /* Metallic Gradients */
+  --metallic-text: linear-gradient(135deg, #c0c0c0, #ffffff, #a0a0a0);
+  --metallic-text-alt: linear-gradient(135deg, #b0b0b0, #e0e0e0, #909090);
+  --metallic-border: linear-gradient(135deg, rgba(192, 192, 192, 0.3), rgba(255, 255, 255, 0.1));
+  
+  /* Design System */
+  --radius: 16px;
+  --ring: rgba(255, 255, 255, 0.3);
+  
+  /* Fonts */
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Menlo, monospace;
 }
 
 .dark {
-  --background: hsl(224, 71%, 4%);
-  --foreground: hsl(210, 40%, 96%);
-  --card: hsl(224, 71%, 8%);
-  --card-foreground: hsl(210, 40%, 96%);
-  --popover: hsl(224, 71%, 8%);
-  --popover-foreground: hsl(210, 40%, 96%);
-  --primary: hsl(221, 83%, 53%);
-  --primary-foreground: hsl(210, 40%, 98%);
-  --secondary: hsl(215, 13%, 15%);
-  --secondary-foreground: hsl(210, 40%, 96%);
-  --muted: hsl(215, 13%, 15%);
-  --muted-foreground: hsl(215, 13%, 65%);
-  --accent: hsl(215, 13%, 15%);
-  --accent-foreground: hsl(210, 40%, 96%);
-  --destructive: hsl(0, 84%, 60%);
-  --destructive-foreground: hsl(210, 40%, 98%);
-  --border: hsl(215, 13%, 15%);
-  --input: hsl(215, 13%, 15%);
-  --ring: hsl(221, 83%, 53%);
-  --success: hsl(142, 76%, 36%);
-  --warning: hsl(43, 96%, 56%);
-  --prep: hsl(271, 91%, 65%);
-  --test: hsl(142, 76%, 36%);
-  --shoot: hsl(25, 95%, 53%);
+  /* Force dark theme as default for DEC Control Tower */
+  --background: #0a0a0a;
+  --background-secondary: #1a1a1a;
+  --background-tertiary: #2a2a2a;
+  --foreground: #ffffff;
+  --foreground-muted: rgba(255, 255, 255, 0.8);
+  --card: rgba(40, 40, 40, 0.8);
+  --card-foreground: #ffffff;
+  --popover: rgba(30, 30, 30, 0.95);
+  --popover-foreground: #ffffff;
+  --primary: linear-gradient(135deg, #404040, #606060);
+  --primary-foreground: #ffffff;
+  --secondary: rgba(60, 60, 60, 0.6);
+  --secondary-foreground: #ffffff;
+  --muted: rgba(100, 100, 100, 0.3);
+  --muted-foreground: rgba(255, 255, 255, 0.5);
+  --accent: rgba(80, 80, 80, 0.4);
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(50, 50, 50, 0.8);
+  --ring: rgba(255, 255, 255, 0.3);
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --prep: #a855f7;
+  --test: #22c55e;
+  --shoot: #f97316;
 }
 
 @layer base {
@@ -66,25 +111,71 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground text-sm;
+    @apply font-sans antialiased text-sm;
     font-family: 'Inter', system-ui, sans-serif;
+    background: var(--background);
+    color: var(--foreground);
+    /* Add subtle animated background pattern */
+    background-image: 
+      radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.02) 0%, transparent 50%),
+      radial-gradient(circle at 75% 75%, rgba(255, 255, 255, 0.03) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.01) 0%, transparent 50%);
+    min-height: 100vh;
   }
 
-  /* Typography System */
+  /* Force dark theme for DEC Control Tower */
+  html {
+    @apply dark;
+  }
+
+  /* Floating light animation for premium feel */
+  @keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.6; }
+    50% { transform: translateY(-10px) rotate(180deg); opacity: 1; }
+  }
+
+  /* Add subtle glow animation */
+  @keyframes subtle-glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(255, 255, 255, 0.1); }
+    50% { box-shadow: 0 0 30px rgba(255, 255, 255, 0.15); }
+  }
+
+  /* Typography System with Metallic Effects */
   .title {
-    @apply text-xl font-semibold; /* 20px/600 */
+    @apply text-xl font-bold;
+    background: var(--metallic-text);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
   }
 
   .section-header {
-    @apply text-base font-semibold; /* 16px/600 */
+    @apply text-base font-semibold;
+    background: var(--metallic-text-alt);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 
   .body-text {
-    @apply text-sm font-normal; /* 14px/400 */
+    @apply text-sm font-normal;
+    color: var(--foreground-muted);
   }
 
   .microcopy {
-    @apply text-xs font-normal; /* 12px/400 */
+    @apply text-xs font-normal;
+    color: var(--foreground-subtle);
+  }
+
+  /* Headers with full metallic treatment */
+  h1, h2, h3 {
+    background: var(--metallic-text);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 700;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
   }
 
   /* Spacing System */
@@ -95,80 +186,196 @@
 }
 
 @layer components {
+  /* Glass Morphism Cards */
+  .glass-card {
+    background: var(--card);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-glow);
+    transition: all 0.3s ease;
+  }
+
+  .glass-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-glow), 0 12px 35px rgba(255, 255, 255, 0.05);
+  }
+
+  /* Premium Button Styles */
+  .metallic-button {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-subtle);
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metallic-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    transition: left 0.6s ease;
+  }
+
+  .metallic-button:hover {
+    background: var(--primary-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-glow);
+  }
+
+  .metallic-button:hover::before {
+    left: 100%;
+  }
+
+  /* Status Chips with Glass Effect */
   .status-chip {
     @apply inline-flex items-center px-3 py-1 rounded-full microcopy font-medium;
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: var(--shadow-subtle);
   }
 
   .status-blocked {
-    @apply bg-destructive text-destructive-foreground;
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.3);
   }
 
   .status-progress {
-    @apply text-black;
-    background-color: hsl(var(--warning));
+    background: rgba(245, 158, 11, 0.2);
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.3);
   }
 
   .status-ready {
-    @apply text-white;
-    background-color: hsl(var(--success));
+    background: rgba(34, 197, 94, 0.2);
+    color: #22c55e;
+    border-color: rgba(34, 197, 94, 0.3);
   }
 
   .status-not-started {
-    @apply bg-muted text-muted-foreground;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    border-color: rgba(255, 255, 255, 0.1);
   }
 
   .status-struck {
-    @apply bg-muted text-muted-foreground line-through;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    border-color: rgba(255, 255, 255, 0.1);
+    @apply line-through;
   }
 
+  /* Production Phase Lanes with Glass Effect */
   .lane-prep {
-    background-color: hsl(var(--prep) / 0.1);
-    @apply border-l-4;
-    border-left-color: hsl(var(--prep));
+    background: rgba(168, 85, 247, 0.1);
+    border-left: 4px solid var(--prep);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
   }
 
   .lane-test {
-    background-color: hsl(var(--test) / 0.1);
-    @apply border-l-4;
-    border-left-color: hsl(var(--test));
+    background: rgba(34, 197, 94, 0.1);
+    border-left: 4px solid var(--test);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
   }
 
   .lane-shoot {
-    background-color: hsl(var(--shoot) / 0.1);
-    @apply border-l-4;
-    border-left-color: hsl(var(--shoot));
+    background: rgba(249, 115, 22, 0.1);
+    border-left: 4px solid var(--shoot);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
   }
 
+  /* Enhanced Traffic Lights */
   .traffic-light {
-    @apply w-6 h-6 rounded-full border-2 border-white shadow-sm;
+    @apply w-6 h-6 rounded-full border-2 shadow-lg;
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 
+      0 2px 8px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transition: all 0.2s ease;
+  }
+
+  .traffic-light:hover {
+    transform: scale(1.1);
+    animation: subtle-glow 2s ease-in-out infinite;
   }
 
   .traffic-light.red {
-    background-color: hsl(var(--destructive));
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    box-shadow: 
+      0 2px 8px rgba(239, 68, 68, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
 
   .traffic-light.amber {
-    background-color: hsl(var(--warning));
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    box-shadow: 
+      0 2px 8px rgba(245, 158, 11, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
 
   .traffic-light.green {
-    background-color: hsl(var(--success));
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    box-shadow: 
+      0 2px 8px rgba(34, 197, 94, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
 
   .traffic-light.grey {
-    background-color: hsl(var(--muted));
+    background: linear-gradient(135deg, #6b7280, #4b5563);
+    box-shadow: 
+      0 2px 8px rgba(107, 114, 128, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
 
+  /* Navigation with Glass Effect */
   .nav-item {
-    @apply flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors duration-200;
+    @apply flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200;
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid transparent;
   }
 
   .nav-item.active {
-    @apply bg-primary text-primary-foreground;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--card-border);
+    box-shadow: var(--shadow-subtle);
   }
 
   .nav-item:not(.active) {
-    @apply text-muted-foreground hover:text-foreground hover:bg-accent;
+    color: var(--foreground-muted);
+    border-color: rgba(255, 255, 255, 0.05);
+  }
+
+  .nav-item:not(.active):hover {
+    color: var(--foreground);
+    background: var(--accent);
+    border-color: var(--card-border);
+    transform: translateX(4px);
+  }
+
+  /* Header with Glass Effect */
+  .glass-header {
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    background: rgba(20, 20, 20, 0.8);
+    border-bottom: 1px solid var(--card-border);
+    box-shadow: var(--shadow-subtle);
   }
 }
 

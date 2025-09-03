@@ -41,11 +41,11 @@ export function Layout({ children }: LayoutProps) {
     <div className="flex h-screen overflow-hidden">
       {/* Desktop Left Navigation */}
       {!isMobile && (
-        <nav className="desktop-nav w-64 bg-card border-r border-border flex-shrink-0">
+        <nav className="desktop-nav w-64 glass-card border-r border-card-border flex-shrink-0">
           <div className="flex flex-col h-full">
             {/* Logo Section */}
-            <div className="p-6 border-b border-border">
-              <h1 className="text-xl font-bold text-foreground">DEC Control Tower</h1>
+            <div className="p-6 border-b border-card-border">
+              <h1 className="title">DEC Control Tower</h1>
               <p className="text-sm text-muted-foreground mt-1">SPFX Planning</p>
             </div>
 
@@ -55,7 +55,7 @@ export function Layout({ children }: LayoutProps) {
             </div>
 
             {/* User Section */}
-            <div className="p-4 border-t border-border">
+            <div className="p-4 border-t border-card-border">
               <div className="flex items-center space-x-3">
                 <Avatar className="w-8 h-8">
                   <AvatarImage src={(user as any)?.avatar || undefined} />
@@ -74,7 +74,7 @@ export function Layout({ children }: LayoutProps) {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Header Bar */}
-        <header className="bg-card border-b border-border px-6 py-4 flex items-center justify-between">
+        <header className="glass-header px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-4">
             {/* Project Selector */}
             <DropdownMenu>
@@ -177,7 +177,7 @@ export function Layout({ children }: LayoutProps) {
 
       {/* Mobile Bottom Navigation */}
       {isMobile && (
-        <div className="mobile-nav fixed bottom-0 left-0 right-0 bg-card border-t border-border z-40">
+        <div className="mobile-nav fixed bottom-0 left-0 right-0 glass-header border-t border-card-border z-40">
           <Navigation />
         </div>
       )}

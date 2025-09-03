@@ -28,7 +28,7 @@ export function Navigation() {
 
   if (isMobile) {
     return (
-      <div className="flex items-center justify-around px-4 py-2">
+      <div className="glass-header flex items-center justify-around px-4 py-2">
         {navigationItems.map((item) => {
           const Icon = item.icon;
           const isActive = location === item.path;
@@ -38,10 +38,10 @@ export function Navigation() {
               key={item.path}
               onClick={() => setLocation(item.path)}
               className={cn(
-                "flex flex-col items-center py-2 px-3 transition-colors relative",
+                "flex flex-col items-center py-2 px-3 rounded-lg transition-all duration-200 relative backdrop-filter backdrop-blur-sm",
                 isActive 
-                  ? "text-primary" 
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-primary/20 text-primary border border-primary/30 shadow-lg" 
+                  : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
               )}
               data-testid={`nav-${item.label.toLowerCase().replace(' ', '-')}`}
             >
