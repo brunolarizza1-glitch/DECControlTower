@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, boolean, integer, json } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer, json, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -227,3 +227,47 @@ export type InsertScriptVersion = z.infer<typeof insertScriptVersionSchema>;
 
 export type ParsedScene = typeof parsedScenes.$inferSelect;
 export type InsertParsedScene = z.infer<typeof insertParsedSceneSchema>;
+
+// Field Mappings table
+export const fieldMappings = pgTable('field_mappings', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id').notNull().references(() => projects.id),
+  fileType: text('file_type').notNull(), // 'csv' | 'xlsx'
+  mappings: jsonb('mappings').notNull(), // Column name to field mappings
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+// Enhanced Changes table for schedule imports
+export const scheduleChanges = pgTable('schedule_changes', {
+  id: text('id').primaryKey(),
+  importVersionId: text('import_version_id').notNull().references(() => importVersions.id),
+  entityType: text('entity_type').notNull(), // 'scene' | 'gag'
+  entityId: text('entity_id'), // null for new entities
+  changeType: text('change_type').notNull(), // 'added' | 'moved' | 'cut' | 'modified'
+  oldData: jsonb('old_data'), // Previous state
+  newData: jsonb('new_data').notNull(), // New state
+  affectedRoles: text('affected_roles').array().notNull(), // Roles that need to acknowledge
+  acknowledged: jsonb('acknowledged').notNull().default('{}'), // { userId: timestamp }
+  published: boolean('published').default(false),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+export const insertFieldMappingSchema = createInsertSchema(fieldMappings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertScheduleChangeSchema = createInsertSchema(scheduleChanges).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Field Mapping types
+export type FieldMapping = typeof fieldMappings.$inferSelect;
+export type InsertFieldMapping = z.infer<typeof insertFieldMappingSchema>;
+
+// Schedule Change types
+export type ScheduleChange = typeof scheduleChanges.$inferSelect;
+export type InsertScheduleChange = z.infer<typeof insertScheduleChangeSchema>;

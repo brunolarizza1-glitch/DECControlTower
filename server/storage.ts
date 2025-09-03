@@ -9,7 +9,9 @@ import {
   type ImportVersion, type InsertImportVersion,
   type Change, type InsertChange,
   type ScriptVersion, type InsertScriptVersion,
-  type ParsedScene, type InsertParsedScene
+  type ParsedScene, type InsertParsedScene,
+  type FieldMapping, type InsertFieldMapping,
+  type ScheduleChange, type InsertScheduleChange
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -72,6 +74,17 @@ export interface IStorage {
   getParsedScenesByVersion(versionId: string): Promise<ParsedScene[]>;
   createParsedScene(parsedScene: InsertParsedScene): Promise<ParsedScene>;
   updateParsedScene(id: string, updates: Partial<ParsedScene>): Promise<ParsedScene | undefined>;
+  
+  // Field Mappings
+  getFieldMapping(projectId: string, fileType: string): Promise<FieldMapping | undefined>;
+  createOrUpdateFieldMapping(mapping: InsertFieldMapping): Promise<FieldMapping>;
+  
+  // Schedule Changes
+  getScheduleChangesByVersion(versionId: string): Promise<ScheduleChange[]>;
+  getUnacknowledgedScheduleChanges(userId: string): Promise<ScheduleChange[]>;
+  createScheduleChange(change: InsertScheduleChange): Promise<ScheduleChange>;
+  acknowledgeScheduleChange(changeId: string, userId: string): Promise<ScheduleChange | undefined>;
+  publishScheduleChanges(versionId: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -86,6 +99,8 @@ export class MemStorage implements IStorage {
   private changes: Map<string, Change> = new Map();
   private scriptVersions: Map<string, ScriptVersion> = new Map();
   private parsedScenes: Map<string, ParsedScene> = new Map();
+  private fieldMappings: Map<string, FieldMapping> = new Map();
+  private scheduleChanges: Map<string, ScheduleChange> = new Map();
 
   constructor() {
     this.seedData();
@@ -117,164 +132,100 @@ export class MemStorage implements IStorage {
     const scene1: Scene = {
       id: "scene-1",
       projectId: "project-1",
-      number: "27A",
+      number: "1",
+      location: "Stark Tower - Lab",
+      unit: "Main",
+      pages: "2 3/8",
+      timeOfDay: "DAY",
+      readiness: "green",
       shootDate: new Date("2024-12-18"),
-      unit: "A",
-      location: "Warehouse Interior",
-      pages: "2-3/8",
-      notes: "",
-      scriptExcerpt: "Hero enters the warehouse, glass breaks dramatically",
-      confidence: "high",
-      readiness: "in_progress",
+      notes: "Complex VFX setup required",
+      scriptExcerpt: null,
       createdAt: new Date(),
     };
 
     const scene2: Scene = {
-      id: "scene-2",
+      id: "scene-2", 
       projectId: "project-1",
-      number: "15",
+      number: "15A",
+      location: "Warehouse - Exterior",
+      unit: "Second",
+      pages: "1 1/2",
+      timeOfDay: "NIGHT",
+      readiness: "amber",
       shootDate: new Date("2024-12-19"),
-      unit: "A",
-      location: "Warehouse Interior",
-      pages: "1-1/2",
-      notes: "",
-      scriptExcerpt: "Blood spray effect as character is hit",
-      confidence: "high",
-      readiness: "ready",
+      notes: "Weather contingency needed",
+      scriptExcerpt: null,
       createdAt: new Date(),
     };
 
-    this.scenes.set(scene1.id, scene1);
-    this.scenes.set(scene2.id, scene2);
+    const scene3: Scene = {
+      id: "scene-3",
+      projectId: "project-1",
+      number: "23",
+      location: "City Street",
+      unit: "Main",
+      pages: "3",
+      timeOfDay: "DAY",
+      readiness: "red",
+      shootDate: new Date("2024-12-20"),
+      notes: "Pending permits",
+      scriptExcerpt: null,
+      createdAt: new Date(),
+    };
 
-    // Create some sample gags
+    [scene1, scene2, scene3].forEach(scene => {
+      this.scenes.set(scene.id, scene);
+    });
+
+    // Create sample gags
     const gag1: Gag = {
       id: "gag-1",
       projectId: "project-1",
       sceneId: "scene-1",
-      title: "Glass Break",
-      category: "debris",
-      risk: "M",
-      ownerLane: "rigging",
-      status: "blocked",
-      testDate: new Date("2024-12-17"),
-      packList: "Breakaway glass panels, safety equipment",
-      nextMilestone: "Test execution",
-      blockerReason: "Waiting for specialized glass supplier",
-      materialsInHand: false,
-      buildDone: true,
-      testPassed: false,
-      safetyDone: false,
-      packedStaged: false,
+      name: "Arc Reactor Explosion",
+      description: "Practical explosion effect with LED enhancement",
+      type: "Practical",
+      readiness: "green",
+      shopPrep: "green", 
+      riggingPrep: "amber",
+      onSetPrep: "red",
       createdAt: new Date(),
     };
 
     const gag2: Gag = {
-      id: "gag-2", 
-      projectId: "project-1",
+      id: "gag-2",
+      projectId: "project-1", 
       sceneId: "scene-2",
-      title: "Blood Spray",
-      category: "blood",
-      risk: "L",
-      ownerLane: "shop",
-      status: "ready",
-      testDate: new Date("2024-12-17"),
-      packList: "Blood bags, tubing, pump system",
-      nextMilestone: "On-set execution",
-      blockerReason: null,
-      materialsInHand: true,
-      buildDone: true,
-      testPassed: true,
-      safetyDone: true,
-      packedStaged: true,
+      name: "Car Flip Stunt",
+      description: "Pneumatic car flip with safety rigging",
+      type: "Mechanical",
+      readiness: "amber",
+      shopPrep: "green",
+      riggingPrep: "green", 
+      onSetPrep: "amber",
       createdAt: new Date(),
     };
 
-    this.gags.set(gag1.id, gag1);
-    this.gags.set(gag2.id, gag2);
-
-    // Create sample tasks with role assignments and various statuses
-    const tasks: Task[] = [
-      {
-        id: "task-1",
-        gagId: "gag-1",
-        title: "Source breakaway glass panels",
-        description: "Order specialized sugar glass for warehouse sequence",
-        assignedTo: "rigging-user",
-        ownerLane: "rigging",
-        status: "blocked",
-        dueDate: new Date("2024-12-16"),
-        blockerReason: "Supplier out of stock until Dec 20",
-        priority: "high",
-        createdAt: new Date(),
-      },
-      {
-        id: "task-2", 
-        gagId: "gag-1",
-        title: "Install safety nets around glass break area",
-        description: "Set up protective barriers for crew safety",
-        assignedTo: "rigging-user",
-        ownerLane: "rigging",
-        status: "in_progress",
-        dueDate: new Date("2024-12-17"),
-        priority: "high",
-        createdAt: new Date(),
-      },
-      {
-        id: "task-3",
-        gagId: "gag-2", 
-        title: "Test blood pump pressure settings",
-        description: "Calibrate pump for proper spray velocity",
-        assignedTo: "shop-user",
-        ownerLane: "shop",
-        status: "ready",
-        dueDate: new Date("2024-12-17"),
-        priority: "medium",
-        createdAt: new Date(),
-      },
-      {
-        id: "task-4",
-        gagId: "gag-2",
-        title: "Mix blood formula to match hero's costume",
-        description: "Create custom blood color for continuity",
-        assignedTo: "shop-user", 
-        ownerLane: "shop",
-        status: "blocked",
-        dueDate: new Date("2024-12-16"),
-        blockerReason: "Waiting for costume fabric sample from wardrobe",
-        priority: "medium",
-        createdAt: new Date(),
-      },
-      {
-        id: "task-5",
-        gagId: "gag-1",
-        title: "Reset glass panels after rehearsal",
-        description: "Replace and reset breakaway elements",
-        assignedTo: "on-set-user",
-        ownerLane: "on_set", 
-        status: "ready",
-        dueDate: new Date("2024-12-18"),
-        priority: "high",
-        createdAt: new Date(),
-      },
-      {
-        id: "task-6",
-        gagId: "gag-2",
-        title: "Set up blood hit on actor's mark",
-        description: "Position tubing and trigger system",
-        assignedTo: "on-set-user",
-        ownerLane: "on_set",
-        status: "blocked", 
-        dueDate: new Date("2024-12-19"),
-        blockerReason: "Actor not available for fitting until morning of shoot",
-        priority: "high",
-        createdAt: new Date(),
-      }
-    ];
-
-    tasks.forEach(task => {
-      this.tasks.set(task.id, task);
+    [gag1, gag2].forEach(gag => {
+      this.gags.set(gag.id, gag);
     });
+
+    // Create sample tasks
+    const task1: Task = {
+      id: "task-1",
+      gagId: "gag-1",
+      title: "Build arc reactor prop",
+      description: "Fabricate LED-embedded arc reactor",
+      assignee: "Shop Team",
+      status: "in_progress",
+      priority: "high",
+      completed: false,
+      dueDate: new Date("2024-12-17"),
+      createdAt: new Date(),
+    };
+
+    this.tasks.set(task1.id, task1);
   }
 
   // User methods
@@ -315,7 +266,13 @@ export class MemStorage implements IStorage {
   }
 
   async getScenesByProject(projectId: string): Promise<Scene[]> {
-    return Array.from(this.scenes.values()).filter(scene => scene.projectId === projectId);
+    return Array.from(this.scenes.values())
+      .filter(scene => scene.projectId === projectId)
+      .sort((a, b) => {
+        const aNum = parseFloat(a.number.replace(/[^0-9.]/g, ''));
+        const bNum = parseFloat(b.number.replace(/[^0-9.]/g, ''));
+        return aNum - bNum;
+      });
   }
 
   async createScene(insertScene: InsertScene): Promise<Scene> {
@@ -328,6 +285,7 @@ export class MemStorage implements IStorage {
   async updateScene(id: string, updates: Partial<Scene>): Promise<Scene | undefined> {
     const scene = this.scenes.get(id);
     if (!scene) return undefined;
+    
     const updatedScene = { ...scene, ...updates };
     this.scenes.set(id, updatedScene);
     return updatedScene;
@@ -343,9 +301,7 @@ export class MemStorage implements IStorage {
   }
 
   async getGagsByProject(projectId: string): Promise<Gag[]> {
-    const projectScenes = await this.getScenesByProject(projectId);
-    const sceneIds = projectScenes.map(scene => scene.id);
-    return Array.from(this.gags.values()).filter(gag => sceneIds.includes(gag.sceneId));
+    return Array.from(this.gags.values()).filter(gag => gag.projectId === projectId);
   }
 
   async createGag(insertGag: InsertGag): Promise<Gag> {
@@ -358,6 +314,7 @@ export class MemStorage implements IStorage {
   async updateGag(id: string, updates: Partial<Gag>): Promise<Gag | undefined> {
     const gag = this.gags.get(id);
     if (!gag) return undefined;
+    
     const updatedGag = { ...gag, ...updates };
     this.gags.set(id, updatedGag);
     return updatedGag;
@@ -373,12 +330,12 @@ export class MemStorage implements IStorage {
   }
 
   async getTasksByUser(userId: string): Promise<Task[]> {
-    return Array.from(this.tasks.values()).filter(task => task.assignedTo === userId);
+    return Array.from(this.tasks.values()).filter(task => task.assignee.includes(userId));
   }
 
   async getTasksByProject(projectId: string): Promise<Task[]> {
-    const projectGags = Array.from(this.gags.values()).filter(gag => gag.projectId === projectId);
-    const gagIds = projectGags.map(gag => gag.id);
+    const gags = await this.getGagsByProject(projectId);
+    const gagIds = gags.map(gag => gag.id);
     return Array.from(this.tasks.values()).filter(task => gagIds.includes(task.gagId));
   }
 
@@ -392,6 +349,7 @@ export class MemStorage implements IStorage {
   async updateTask(id: string, updates: Partial<Task>): Promise<Task | undefined> {
     const task = this.tasks.get(id);
     if (!task) return undefined;
+    
     const updatedTask = { ...task, ...updates };
     this.tasks.set(id, updatedTask);
     return updatedTask;
@@ -399,9 +357,7 @@ export class MemStorage implements IStorage {
 
   // Thread methods
   async getThreadsByGag(gagId: string): Promise<Thread[]> {
-    return Array.from(this.threads.values())
-      .filter(thread => thread.gagId === gagId)
-      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    return Array.from(this.threads.values()).filter(thread => thread.gagId === gagId);
   }
 
   async createThread(insertThread: InsertThread): Promise<Thread> {
@@ -414,6 +370,7 @@ export class MemStorage implements IStorage {
   async updateThread(id: string, updates: Partial<Thread>): Promise<Thread | undefined> {
     const thread = this.threads.get(id);
     if (!thread) return undefined;
+    
     const updatedThread = { ...thread, ...updates };
     this.threads.set(id, updatedThread);
     return updatedThread;
@@ -421,9 +378,7 @@ export class MemStorage implements IStorage {
 
   // Media methods
   async getMediaByGag(gagId: string): Promise<Media[]> {
-    return Array.from(this.media.values())
-      .filter(media => media.gagId === gagId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return Array.from(this.media.values()).filter(media => media.gagId === gagId);
   }
 
   async createMedia(insertMedia: InsertMedia): Promise<Media> {
@@ -449,17 +404,12 @@ export class MemStorage implements IStorage {
 
   // Change methods
   async getChangesByImportVersion(versionId: string): Promise<Change[]> {
-    return Array.from(this.changes.values())
-      .filter(change => change.importVersionId === versionId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return Array.from(this.changes.values()).filter(change => change.importVersionId === versionId);
   }
 
   async getUnacknowledgedChanges(userId: string): Promise<Change[]> {
     return Array.from(this.changes.values())
-      .filter(change => {
-        const acknowledged = Array.isArray(change.acknowledgedBy) ? change.acknowledgedBy : [];
-        return change.isPublished && !acknowledged.includes(userId);
-      })
+      .filter(change => !change.acknowledgedBy.includes(userId))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
@@ -472,13 +422,9 @@ export class MemStorage implements IStorage {
 
   async acknowledgeChange(changeId: string, userId: string): Promise<void> {
     const change = this.changes.get(changeId);
-    if (!change) return;
-    
-    const acknowledged = Array.isArray(change.acknowledgedBy) ? change.acknowledgedBy : [];
-    if (!acknowledged.includes(userId)) {
-      acknowledged.push(userId);
-      const updatedChange = { ...change, acknowledgedBy: acknowledged };
-      this.changes.set(changeId, updatedChange);
+    if (change && !change.acknowledgedBy.includes(userId)) {
+      change.acknowledgedBy.push(userId);
+      this.changes.set(changeId, change);
     }
   }
 
@@ -517,6 +463,84 @@ export class MemStorage implements IStorage {
     const updatedScene = { ...scene, ...updates };
     this.parsedScenes.set(id, updatedScene);
     return updatedScene;
+  }
+
+  // Field Mapping methods
+  async getFieldMapping(projectId: string, fileType: string): Promise<FieldMapping | undefined> {
+    return Array.from(this.fieldMappings.values())
+      .find(mapping => mapping.projectId === projectId && mapping.fileType === fileType);
+  }
+
+  async createOrUpdateFieldMapping(insertMapping: InsertFieldMapping): Promise<FieldMapping> {
+    const existing = await this.getFieldMapping(insertMapping.projectId, insertMapping.fileType);
+    
+    if (existing) {
+      const updated: FieldMapping = {
+        ...existing,
+        ...insertMapping,
+        updatedAt: new Date(),
+      };
+      this.fieldMappings.set(existing.id, updated);
+      return updated;
+    } else {
+      const id = randomUUID();
+      const mapping: FieldMapping = {
+        ...insertMapping,
+        id,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      this.fieldMappings.set(id, mapping);
+      return mapping;
+    }
+  }
+
+  // Schedule Change methods
+  async getScheduleChangesByVersion(versionId: string): Promise<ScheduleChange[]> {
+    return Array.from(this.scheduleChanges.values())
+      .filter(change => change.importVersionId === versionId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async getUnacknowledgedScheduleChanges(userId: string): Promise<ScheduleChange[]> {
+    return Array.from(this.scheduleChanges.values())
+      .filter(change => {
+        const acknowledged = change.acknowledged as Record<string, string>;
+        return change.published && !acknowledged[userId];
+      })
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async createScheduleChange(insertChange: InsertScheduleChange): Promise<ScheduleChange> {
+    const id = randomUUID();
+    const change: ScheduleChange = {
+      ...insertChange,
+      id,
+      createdAt: new Date(),
+    };
+    this.scheduleChanges.set(id, change);
+    return change;
+  }
+
+  async acknowledgeScheduleChange(changeId: string, userId: string): Promise<ScheduleChange | undefined> {
+    const change = this.scheduleChanges.get(changeId);
+    if (!change) return undefined;
+
+    const acknowledged = change.acknowledged as Record<string, string>;
+    acknowledged[userId] = new Date().toISOString();
+
+    const updated = { ...change, acknowledged };
+    this.scheduleChanges.set(changeId, updated);
+    return updated;
+  }
+
+  async publishScheduleChanges(versionId: string): Promise<void> {
+    const changes = await this.getScheduleChangesByVersion(versionId);
+    
+    for (const change of changes) {
+      const updated = { ...change, published: true };
+      this.scheduleChanges.set(change.id, updated);
+    }
   }
 }
 

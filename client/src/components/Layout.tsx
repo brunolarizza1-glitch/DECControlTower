@@ -9,8 +9,8 @@ import { Search, Upload, Calendar, ChevronDown, Settings, LogOut, UserCog, Folde
 import { useQuery } from "@tanstack/react-query";
 import { ROLE_LABELS } from "@/lib/types";
 import { ProjectForm } from "./forms/ProjectForm";
-import { ImportVersionForm } from "./forms/ImportVersionForm";
 import { UploadScriptWizard } from "./UploadScriptWizard";
+import { ImportScheduleWizard } from "./ImportScheduleWizard";
 import { useState } from "react";
 
 interface LayoutProps {
@@ -20,7 +20,7 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const isMobile = useIsMobile();
   const [showProjectForm, setShowProjectForm] = useState(false);
-  const [showImportForm, setShowImportForm] = useState(false);
+  const [showImportWizard, setShowImportWizard] = useState(false);
   const [showScriptWizard, setShowScriptWizard] = useState(false);
 
   const { data: user } = useQuery({
@@ -106,7 +106,7 @@ export function Layout({ children }: LayoutProps) {
               <Upload className="w-4 h-4 mr-2" />
               Upload Script
             </Button>
-            <Button variant="secondary" onClick={() => setShowImportForm(true)} data-testid="button-import-schedule">
+            <Button variant="secondary" onClick={() => setShowImportWizard(true)} data-testid="button-import-schedule">
               <Calendar className="w-4 h-4 mr-2" />
               Import Schedule
             </Button>
@@ -173,7 +173,13 @@ export function Layout({ children }: LayoutProps) {
       
       {/* Forms */}
       <ProjectForm open={showProjectForm} onOpenChange={setShowProjectForm} />
-      <ImportVersionForm open={showImportForm} onOpenChange={setShowImportForm} />
+      {currentProject && (
+        <ImportScheduleWizard 
+          projectId={currentProject.id} 
+          isOpen={showImportWizard} 
+          onClose={() => setShowImportWizard(false)} 
+        />
+      )}
       {currentProject && (
         <UploadScriptWizard 
           projectId={currentProject.id} 

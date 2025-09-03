@@ -7,6 +7,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs/promises";
 import { parseScriptFile } from "./scriptParser";
+import { parseScheduleFile } from "./csvParser";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -26,12 +27,12 @@ const upload = multer({
     },
   }),
   fileFilter: (req, file, cb) => {
-    const allowedTypes = ['.fdx', '.fountain', '.pdf'];
+    const allowedTypes = ['.fdx', '.fountain', '.pdf', '.csv', '.xlsx', '.xls'];
     const ext = path.extname(file.originalname).toLowerCase();
     if (allowedTypes.includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error('Only FDX, Fountain, and PDF files are allowed'));
+      cb(new Error('Only FDX, Fountain, PDF, CSV, and Excel files are allowed'));
     }
   },
   limits: {
@@ -345,6 +346,162 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }, {} as Record<string, { scenes: any[], gags: any[] }>);
     
     res.json(calendarData);
+  });
+
+  // Schedule import endpoints
+  app.post("/api/projects/:projectId/schedule/upload", upload.single('schedule'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+      
+      const { projectId } = req.params;
+      
+      // Parse the schedule file
+      const parsedData = await parseScheduleFile(req.file.path, req.file.originalname);
+      
+      // Return parsed data for field mapping
+      res.json({
+        parsedData: {
+          headers: parsedData.headers,
+          data: parsedData.data,
+          preview: parsedData.data.slice(0, 5)
+        }
+      });
+    } catch (error) {
+      console.error('Schedule upload error:', error);
+      res.status(500).json({ error: 'Failed to upload and parse schedule' });
+    } finally {
+      // Clean up uploaded file
+      if (req.file) {
+        try {
+          await fs.unlink(req.file.path);
+        } catch (cleanupError) {
+          console.error('Error cleaning up file:', cleanupError);
+        }
+      }
+    }
+  });
+
+  app.get("/api/projects/:projectId/field-mappings", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const fileType = (req.query.fileType as string) || 'csv';
+      
+      const mapping = await storage.getFieldMapping(projectId, fileType);
+      res.json(mapping);
+    } catch (error) {
+      console.error('Error getting field mappings:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  app.post("/api/projects/:projectId/schedule/preview", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { parsedData, fieldMappings } = req.body;
+      
+      // Save field mappings for future use
+      const fileType = 'csv';
+      await storage.createOrUpdateFieldMapping({
+        projectId,
+        fileType,
+        mappings: fieldMappings
+      });
+      
+      // Create import version
+      const importVersion = await storage.createImportVersion({
+        projectId,
+        version: `Import ${new Date().toISOString().split('T')[0]}`,
+        type: 'schedule',
+        status: 'processing'
+      });
+      
+      // Simple change detection - mark everything as "added" for now
+      const changes = parsedData.data.map((row: any, index: number) => {
+        const sceneNumber = row[Object.keys(fieldMappings).find(k => fieldMappings[k] === 'scene_number') || ''] || `Scene ${index + 1}`;
+        
+        return {
+          id: `change-${index}`,
+          type: 'added',
+          entityType: 'scene',
+          description: `New scene: ${sceneNumber}`,
+          affectedRoles: ['coordinator', 'shop_key', 'rigging_key', 'on_set_key'],
+          newData: row
+        };
+      });
+      
+      // Store changes in database
+      for (const change of changes) {
+        await storage.createScheduleChange({
+          importVersionId: importVersion.id,
+          entityType: change.entityType as any,
+          entityId: null,
+          changeType: change.type as any,
+          oldData: null,
+          newData: change.newData,
+          affectedRoles: change.affectedRoles,
+          acknowledged: {},
+          published: false
+        });
+      }
+      
+      res.json({ changes, importVersion });
+    } catch (error) {
+      console.error('Error previewing changes:', error);
+      res.status(500).json({ error: 'Failed to preview changes' });
+    }
+  });
+
+  app.post("/api/import-versions/:versionId/publish", async (req, res) => {
+    try {
+      const { versionId } = req.params;
+      
+      // Publish all changes in this version
+      await storage.publishScheduleChanges(versionId);
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error publishing changes:', error);
+      res.status(500).json({ error: 'Failed to publish changes' });
+    }
+  });
+
+  app.get("/api/projects/:projectId/schedule-changes", async (req, res) => {
+    try {
+      const { versionId } = req.query;
+      
+      let changes;
+      if (versionId) {
+        changes = await storage.getScheduleChangesByVersion(versionId as string);
+      } else {
+        // Get all unacknowledged changes for user
+        changes = await storage.getUnacknowledgedScheduleChanges('user-1');
+      }
+      
+      res.json(changes);
+    } catch (error) {
+      console.error('Error getting schedule changes:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  app.post("/api/schedule-changes/:changeId/acknowledge", async (req, res) => {
+    try {
+      const { changeId } = req.params;
+      const userId = 'user-1'; // Get from auth
+      
+      const change = await storage.acknowledgeScheduleChange(changeId, userId);
+      
+      if (!change) {
+        return res.status(404).json({ error: 'Change not found' });
+      }
+      
+      res.json(change);
+    } catch (error) {
+      console.error('Error acknowledging change:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
   });
 
   const httpServer = createServer(app);

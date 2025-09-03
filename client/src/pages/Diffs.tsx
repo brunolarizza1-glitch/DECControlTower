@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,31 +6,64 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useState } from "react";
-import { Upload, GitBranch, CheckCircle2, Clock, AlertCircle, FileText } from "lucide-react";
+import { Upload, GitBranch, CheckCircle2, Clock, AlertCircle, FileText, Users, Search, Filter, Plus, Calendar, Scissors } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { ImportScheduleWizard } from "@/components/ImportScheduleWizard";
 
 const CHANGE_TYPE_COLORS = {
   moved: "bg-blue-100 text-blue-800",
   added: "bg-green-100 text-green-800", 
   cut: "bg-red-100 text-red-800",
+  modified: "bg-yellow-100 text-yellow-800",
 };
 
 const CHANGE_TYPE_ICONS = {
-  moved: GitBranch,
-  added: CheckCircle2,
-  cut: AlertCircle,
+  moved: Calendar,
+  added: Plus,
+  cut: Scissors,
+  modified: AlertCircle,
+};
+
+const ROLE_LABELS = {
+  'coordinator': 'Coordinator',
+  'shop_key': 'Shop Key',
+  'rigging_key': 'Rigging Key',
+  'on_set_key': 'On-Set Key'
 };
 
 export default function Diffs() {
   const [selectedVersion, setSelectedVersion] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showImportWizard, setShowImportWizard] = useState(false);
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Get current project (assuming first project for MVP)
+  const { data: projects } = useQuery({
+    queryKey: ["/api/projects"],
+  });
+  const currentProject = projects?.[0];
 
   const { data: importVersions, isLoading } = useQuery({
-    queryKey: ["/api/projects/project-1/import-versions"],
+    queryKey: [`/api/projects/${currentProject?.id}/import-versions`],
+    enabled: !!currentProject,
   });
 
-  const { data: unacknowledgedChanges } = useQuery({
-    queryKey: ["/api/users/user-1/changes/unacknowledged"],
+  const { data: scheduleChanges } = useQuery({
+    queryKey: [`/api/projects/${currentProject?.id}/schedule-changes`],
+    enabled: !!currentProject,
+  });
+
+  // Get current user
+  const { data: user } = useQuery({
+    queryKey: ["/api/user"],
   });
 
   const mockVersions = [
@@ -95,11 +128,37 @@ export default function Diffs() {
   ];
 
   const versions = importVersions || mockVersions;
-  const changes = unacknowledgedChanges || mockChanges;
+  const changes = scheduleChanges || mockChanges;
+
+  // Mutation for acknowledging changes
+  const acknowledgeMutation = useMutation({
+    mutationFn: async (changeId: string) => {
+      return apiRequest(`/api/schedule-changes/${changeId}/acknowledge`, {
+        method: "POST",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/projects/${currentProject?.id}/schedule-changes`] });
+      toast({
+        title: "Change Acknowledged",
+        description: "You have acknowledged this change",
+      });
+    },
+  });
 
   const filteredChanges = changes.filter((change: any) => {
     if (selectedVersion !== "all" && change.importVersionId !== selectedVersion) return false;
-    // Role filtering would be implemented based on actual user roles and change assignments
+    
+    // Role filter
+    if (roleFilter !== "all" && !change.affectedRoles?.includes(roleFilter)) return false;
+    
+    // Search filter
+    if (searchQuery) {
+      const searchLower = searchQuery.toLowerCase();
+      const entityName = change.newData?.scene_number || change.newData?.gag_name || change.description || "";
+      if (!entityName.toLowerCase().includes(searchLower)) return false;
+    }
+    
     return true;
   });
 
@@ -131,7 +190,11 @@ export default function Diffs() {
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-foreground">Diffs</h2>
         <div className="flex items-center space-x-3">
-          <Button variant="outline" data-testid="button-import-schedule-diffs">
+          <Button 
+            variant="outline" 
+            onClick={() => setShowImportWizard(true)}
+            data-testid="button-import-schedule-diffs"
+          >
             <Upload className="w-4 h-4 mr-2" />
             Import Schedule
           </Button>
@@ -142,34 +205,99 @@ export default function Diffs() {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex items-center space-x-4 mb-6">
-        <Select value={selectedVersion} onValueChange={setSelectedVersion}>
-          <SelectTrigger className="w-48" data-testid="select-version-filter">
-            <SelectValue placeholder="Select Version" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Versions</SelectItem>
-            {versions.map((version: any) => (
-              <SelectItem key={version.id} value={version.id}>
-                {version.source} v{version.version}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={roleFilter} onValueChange={setRoleFilter}>
-          <SelectTrigger className="w-32" data-testid="select-role-filter">
-            <SelectValue placeholder="Role" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Roles</SelectItem>
-            <SelectItem value="shop">Shop Key</SelectItem>
-            <SelectItem value="rigging">Rigging Key</SelectItem>
-            <SelectItem value="on_set">On-Set Key</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* Summary Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+        <Card className="text-center">
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold text-gray-900">{filteredChanges.length}</div>
+            <div className="text-sm text-muted-foreground">Total Changes</div>
+          </CardContent>
+        </Card>
+        <Card className="text-center">
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold text-green-600">{filteredChanges.filter((c: any) => c.changeType === 'added').length}</div>
+            <div className="text-sm text-muted-foreground">Added</div>
+          </CardContent>
+        </Card>
+        <Card className="text-center">
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold text-blue-600">{filteredChanges.filter((c: any) => c.changeType === 'moved').length}</div>
+            <div className="text-sm text-muted-foreground">Moved</div>
+          </CardContent>
+        </Card>
+        <Card className="text-center">
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold text-red-600">{filteredChanges.filter((c: any) => c.changeType === 'cut').length}</div>
+            <div className="text-sm text-muted-foreground">Cut</div>
+          </CardContent>
+        </Card>
+        <Card className="text-center">
+          <CardContent className="p-4">
+            <div className="text-2xl font-bold text-primary">{filteredChanges.filter((c: any) => c.acknowledged?.[user?.id]).length}</div>
+            <div className="text-sm text-muted-foreground">Acknowledged</div>
+          </CardContent>
+        </Card>
       </div>
+
+      {/* Filters */}
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Filter className="w-5 h-5 mr-2" />
+            Filters
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Import Version</label>
+              <Select value={selectedVersion} onValueChange={setSelectedVersion}>
+                <SelectTrigger data-testid="select-version-filter">
+                  <SelectValue placeholder="Select Version" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Versions</SelectItem>
+                  {versions.map((version: any) => (
+                    <SelectItem key={version.id} value={version.id}>
+                      {version.source} v{version.version}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Filter by Role</label>
+              <Select value={roleFilter} onValueChange={setRoleFilter}>
+                <SelectTrigger data-testid="select-role-filter">
+                  <SelectValue placeholder="Role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Roles</SelectItem>
+                  <SelectItem value="shop_key">Shop Key</SelectItem>
+                  <SelectItem value="rigging_key">Rigging Key</SelectItem>
+                  <SelectItem value="on_set_key">On-Set Key</SelectItem>
+                  <SelectItem value="coordinator">Coordinator</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Search</label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                <Input
+                  placeholder="Search scenes, gags..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                  data-testid="input-search-changes"
+                />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Import Versions */}
@@ -315,6 +443,15 @@ export default function Diffs() {
           )}
         </div>
       </div>
+
+      {/* Import Schedule Wizard */}
+      {currentProject && (
+        <ImportScheduleWizard
+          open={showImportWizard}
+          onOpenChange={setShowImportWizard}
+          projectId={currentProject.id}
+        />
+      )}
     </div>
   );
 }
