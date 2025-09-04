@@ -87,3 +87,12 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Add global error handlers for unhandled rejections
+if (typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', (event) => {
+    console.error('Unhandled promise rejection:', event.reason);
+    // Prevent the default behavior that logs the error to console
+    event.preventDefault();
+  });
+}

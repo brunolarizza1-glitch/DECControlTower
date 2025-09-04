@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { getCurrentUser, signIn as authSignIn, signUp as authSignUp, signOut as authSignOut, User } from '@/lib/auth';
 
 export function useAuth() {
-  // Initialize user state from localStorage immediately
+  // Initialize user state from localStorage immediately  
   const [user, setUser] = useState<User | null>(() => {
     try {
       return getCurrentUser();

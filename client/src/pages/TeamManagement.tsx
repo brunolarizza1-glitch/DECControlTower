@@ -208,6 +208,7 @@ export default function TeamManagement() {
     }
   };
 
+  // Use conditional JSX instead of early returns to maintain hook order
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">

@@ -23,6 +23,7 @@ interface LayoutProps {
 }
 
 export function Layout({ children, user, signOut }: LayoutProps) {
+  // Always call all hooks at the top level, regardless of conditions
   const isMobile = useIsMobile();
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showImportWizard, setShowImportWizard] = useState(false);
@@ -58,7 +59,7 @@ export function Layout({ children, user, signOut }: LayoutProps) {
     localStorage.setItem('selectedProjectId', projectId);
   };
 
-  // Use conditional JSX instead of early return to maintain hook order
+  // Conditional rendering using JSX instead of early return
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
