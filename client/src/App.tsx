@@ -22,7 +22,7 @@ import { useEffect } from "react";
 function Router() {
   const { user, loading, signOut } = useAuth();
 
-  // Use conditional JSX instead of early returns to maintain hook order
+  // Fixed: Use conditional JSX instead of early returns to maintain hook order
   return (
     <>
       {loading && (

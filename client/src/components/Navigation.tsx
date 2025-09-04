@@ -25,11 +25,13 @@ export function Navigation() {
     queryKey: ["/api/users/user-1/changes/unacknowledged"],
   });
 
-  const changesCount = changes?.length || 0;
+  const changesCount = Array.isArray(changes) ? changes.length : 0;
 
-  if (isMobile) {
-    return (
-      <div className="glass-header flex items-center justify-around px-4 py-2">
+  // Use conditional JSX instead of early return to maintain hook order
+  return (
+    <>
+      {isMobile && (
+        <div className="glass-header flex items-center justify-around px-4 py-2">
         {navigationItems.map((item) => {
           const Icon = item.icon;
           const isActive = location === item.path;
@@ -60,12 +62,11 @@ export function Navigation() {
             </button>
           );
         })}
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col items-center space-y-2 px-2">
+        </div>
+      )}
+      
+      {!isMobile && (
+        <div className="flex flex-col items-center space-y-2 px-2">
       {navigationItems.map((item) => {
         const Icon = item.icon;
         const isActive = location === item.path;
@@ -94,6 +95,8 @@ export function Navigation() {
           </button>
         );
       })}
-    </div>
+        </div>
+      )}
+    </>
   );
 }
