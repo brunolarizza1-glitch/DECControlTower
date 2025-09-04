@@ -18,23 +18,17 @@ import decLogo from "@assets/DEC NO BG_1756915140270.png";
 
 interface LayoutProps {
   children: React.ReactNode;
+  user: any;
+  signOut: () => void;
 }
 
-export function Layout({ children }: LayoutProps) {
+export function Layout({ children, user, signOut }: LayoutProps) {
   const isMobile = useIsMobile();
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showImportWizard, setShowImportWizard] = useState(false);
   const [showScriptWizard, setShowScriptWizard] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const { signOut, user: authUser } = useAuth();
   const [, setLocation] = useLocation();
-
-  const { data: apiUser } = useQuery({
-    queryKey: ["/api/user"],
-  });
-
-  // Use local auth user data for display
-  const user = authUser || apiUser;
 
   const { data: projects } = useQuery({
     queryKey: ["/api/projects"],

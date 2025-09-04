@@ -12,25 +12,9 @@ export function useAuth() {
     }
   });
   const [loading, setLoading] = useState(false);
-  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    // Only run initialization once
-    if (!initialized) {
-      console.log('useAuth: initializing auth state');
-      setInitialized(true);
-      
-      // Check for current user if not already set
-      if (!user) {
-        const currentUser = getCurrentUser();
-        if (currentUser) {
-          console.log('useAuth: found stored user:', currentUser.email);
-          setUser(currentUser);
-        }
-      }
-    }
-    
-    // Set up storage event listener for cross-tab sync (only once)
+    // Set up storage event listener for cross-tab sync
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'dec_current_user') {
         const newUser = e.newValue ? JSON.parse(e.newValue) : null;
@@ -41,7 +25,7 @@ export function useAuth() {
     
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [initialized]); // Remove 'user' dependency to prevent loops
+  }, []); // Empty dependency array for event listener setup
 
   const signIn = (email: string, password: string) => {
     try {
