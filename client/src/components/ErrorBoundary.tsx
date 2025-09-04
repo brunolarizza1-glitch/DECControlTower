@@ -79,19 +79,36 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 }
 
-// Clean up any conflicting localStorage data
+// Clean up any conflicting localStorage data and browser state
 function cleanupConflictingStorage() {
   // Remove any Supabase-related keys that might conflict
   const keysToRemove = Object.keys(localStorage).filter(key => 
     key.includes('supabase') || 
     key.includes('sb-') || 
     key.includes('gotrue') ||
-    key.includes('auth-token')
+    key.includes('auth-token') ||
+    key.includes('oauth') ||
+    key.includes('google-auth')
   );
   
   keysToRemove.forEach(key => {
     console.log('Removing conflicting localStorage key:', key);
     localStorage.removeItem(key);
+  });
+
+  // Also clear sessionStorage
+  const sessionKeysToRemove = Object.keys(sessionStorage).filter(key => 
+    key.includes('supabase') || 
+    key.includes('sb-') || 
+    key.includes('gotrue') ||
+    key.includes('auth-token') ||
+    key.includes('oauth') ||
+    key.includes('google-auth')
+  );
+  
+  sessionKeysToRemove.forEach(key => {
+    console.log('Removing conflicting sessionStorage key:', key);
+    sessionStorage.removeItem(key);
   });
 }
 
@@ -100,15 +117,48 @@ export function setupGlobalErrorHandlers() {
   // Clean up conflicting storage first
   cleanupConflictingStorage();
   
-  // Handle unhandled promise rejections
+  // Handle unhandled promise rejections - filter out Supabase-related ones
   window.addEventListener('unhandledrejection', (event) => {
-    console.error('Unhandled promise rejection:', event.reason);
-    // Prevent the error from being logged to console again
+    const reason = event.reason;
+    
+    // Check if this is a known Supabase/OAuth phantom error
+    if (reason && typeof reason === 'object') {
+      const reasonStr = JSON.stringify(reason).toLowerCase();
+      if (reasonStr.includes('supabase') || 
+          reasonStr.includes('gotrue') || 
+          reasonStr.includes('oauth') ||
+          reasonStr.includes('auth-token')) {
+        console.log('Suppressing phantom Supabase error:', reason);
+        event.preventDefault();
+        return;
+      }
+    }
+    
+    // Only log genuine application errors
+    console.error('Unhandled promise rejection:', reason);
     event.preventDefault();
   });
 
-  // Handle global errors
+  // Handle global errors - filter out phantom ones
   window.addEventListener('error', (event) => {
-    console.error('Global error:', event.error);
+    const error = event.error;
+    if (error && typeof error === 'object') {
+      const errorStr = JSON.stringify(error).toLowerCase();
+      if (errorStr.includes('supabase') || 
+          errorStr.includes('gotrue') || 
+          errorStr.includes('oauth')) {
+        console.log('Suppressing phantom error:', error);
+        return;
+      }
+    }
+    console.error('Global error:', error);
   });
+  
+  // Override any lingering global Supabase instances
+  if (typeof window !== 'undefined') {
+    // Safely clear any global Supabase references
+    (window as any).supabase = undefined;
+    (window as any).SupabaseClient = undefined;
+    (window as any).GoTrueClient = undefined;
+  }
 }
