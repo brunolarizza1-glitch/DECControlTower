@@ -59,7 +59,7 @@ export function Layout({ children, user, signOut }: LayoutProps) {
     localStorage.setItem('selectedProjectId', projectId);
   };
 
-  // Conditional rendering using JSX instead of early return
+  // Handle case when user is not provided (should not happen due to Router component logic)
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">

@@ -20,36 +20,42 @@ import NotFound from "@/pages/not-found";
 import { useEffect } from "react";
 
 function Router() {
+  // Always call all hooks at the top level before any conditional logic
   const { user, loading, signOut } = useAuth();
 
-  return (
-    <>
-      {loading ? (
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-            <p className="text-muted-foreground">Loading...</p>
-          </div>
+  // Handle loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading...</p>
         </div>
-      ) : !user ? (
-        <Login />
-      ) : (
-        <Layout user={user} signOut={signOut}>
-          <Switch>
-            <Route path="/" component={Calendar} />
-            <Route path="/scenes" component={Scenes} />
-            <Route path="/gags" component={Gags} />
-            <Route path="/my-day" component={MyDay} />
-            <Route path="/diffs" component={Diffs} />
-            <Route path="/inspector" component={Inspector} />
-            <Route path="/import" component={Import} />
-            <Route path="/settings" component={Settings} />
-            <Route path="/team" component={TeamManagement} />
-            <Route component={NotFound} />
-          </Switch>
-        </Layout>
-      )}
-    </>
+      </div>
+    );
+  }
+
+  // Handle non-authenticated state
+  if (!user) {
+    return <Login />;
+  }
+
+  // Handle authenticated state
+  return (
+    <Layout user={user} signOut={signOut}>
+      <Switch>
+        <Route path="/" component={Calendar} />
+        <Route path="/scenes" component={Scenes} />
+        <Route path="/gags" component={Gags} />
+        <Route path="/my-day" component={MyDay} />
+        <Route path="/diffs" component={Diffs} />
+        <Route path="/inspector" component={Inspector} />
+        <Route path="/import" component={Import} />
+        <Route path="/settings" component={Settings} />
+        <Route path="/team" component={TeamManagement} />
+        <Route component={NotFound} />
+      </Switch>
+    </Layout>
   );
 }
 

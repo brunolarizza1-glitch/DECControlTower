@@ -59,22 +59,37 @@ interface TeamInvitation {
   createdAt: string;
 }
 
-export default function TeamManagement() {
-  const { user } = useAuth();
+// Component for when user is loading
+function TeamManagementLoading() {
+  return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="text-center">
+        <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    </div>
+  );
+}
+
+// Component for when no project is selected
+function NoProjectSelected() {
+  return (
+    <div className="container mx-auto py-8 px-4 max-w-4xl">
+      <div className="text-center">
+        <h1 className="text-2xl font-bold mb-4">Team Management</h1>
+        <p className="text-muted-foreground">No project selected. Please create a project first.</p>
+      </div>
+    </div>
+  );
+}
+
+// Main team management component with all hooks called consistently
+function TeamManagementContent({ user, projectId }: { user: any, projectId: string }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("");
-  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
-
-  // Get current projects to select from
-  const { data: projects } = useQuery({
-    queryKey: ["/api/projects"],
-  });
-
-  const currentProject = Array.isArray(projects) && projects.length > 0 ? projects[0] : null;
-  const projectId = selectedProjectId || currentProject?.id;
 
   // Fetch team members
   const { data: members = [], isLoading: membersLoading } = useQuery({
@@ -207,29 +222,6 @@ export default function TeamManagement() {
         return <Badge variant="secondary">{status}</Badge>;
     }
   };
-
-  // Use conditional JSX instead of early returns to maintain hook order
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!projectId) {
-    return (
-      <div className="container mx-auto py-8 px-4 max-w-4xl">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Team Management</h1>
-          <p className="text-muted-foreground">No project selected. Please create a project first.</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-6xl">
@@ -472,4 +464,25 @@ export default function TeamManagement() {
       </Tabs>
     </div>
   );
+}
+
+// Main wrapper component
+export default function TeamManagement() {
+  const { user } = useAuth();
+  const { data: projects } = useQuery({
+    queryKey: ["/api/projects"],
+  });
+
+  const currentProject = Array.isArray(projects) && projects.length > 0 ? projects[0] : null;
+  const projectId = currentProject?.id;
+
+  if (!user) {
+    return <TeamManagementLoading />;
+  }
+
+  if (!projectId) {
+    return <NoProjectSelected />;
+  }
+
+  return <TeamManagementContent user={user} projectId={projectId} />;
 }
